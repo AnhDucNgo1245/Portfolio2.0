@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Github, Mail, ChevronDown, Menu, X, Zap, Terminal } from "lucide-react";
+import { Github, Mail, ChevronDown, Menu, X, Sun, Moon, Terminal } from "lucide-react";
 import ThreeBackground from "./components/ThreeBackground";
 import IDCard from "./components/IDCard";
 import TypewriterRole from "./components/TypewriterRole";
@@ -9,13 +9,15 @@ import SkillsSection from "./components/SkillsSection";
 import ProjectsSection from "./components/ProjectsSection";
 import AchievementsSection from "./components/AchievementsSection";
 import ErrorBoundary from "./components/ErrorBoundary";
+import CyberKatana from "./components/CyberKatana";
 import BusyWorkspace from "./components/workspace/BusyWorkspace";
 import CyberCursor from "./components/CyberCursor";
 import BootSequence from "./components/BootSequence";
 import { HeroHud, HeroTicker } from "./components/HeroHud";
 import ScrambleText from "./components/fx/ScrambleText";
 import { Magnetic, useActiveSection } from "./components/fx/misc";
-import { DataRain, MouseSpotlight, SideRail, ScrollBar, Overdrive, toggleOverdrive } from "./components/fx/GlobalFx";
+import { DataRain, MouseSpotlight, SideRail, ScrollBar, Overdrive } from "./components/fx/GlobalFx";
+import { useTheme } from "./components/fx/theme";
 
 const NAV_LINKS = [
   { label: "About", href: "#about" },
@@ -26,35 +28,36 @@ const NAV_LINKS = [
 ];
 const NAV_IDS = NAV_LINKS.map((l) => l.href.slice(1));
 
-/* Cyber Plasma Saber (Yellow) shown when hovering a nav link */
-function PlasmaSaber() {
+function ThemeToggle({ className = "", withLabel = false, onDone }) {
+  const [theme, toggle] = useTheme();
+  const light = theme === "light";
   return (
-    <svg width="24" height="150" viewBox="0 0 24 150" fill="none" className="text-yellow-400 drop-shadow-[0_0_12px_rgba(250,204,21,0.9)]">
-      {/* Plasma Blade Aura */}
-      <path d="M12 10L12 85" stroke="currentColor" strokeWidth="7" strokeLinecap="round" opacity="0.5" className="blur-[1px]" />
-      {/* Plasma Blade Core */}
-      <path d="M12 10L12 85" stroke="white" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_4px_rgba(255,255,255,0.8)]" />
-      <path d="M10.5 10L12 0L13.5 10L12 15L10.5 10Z" fill="white" />
-      {/* Angled Tech Guard */}
-      <path d="M6 82L12 85L18 82L12 89Z" fill="#0f172a" stroke="currentColor" strokeWidth="1.5" />
-      {/* Tech Hilt */}
-      <rect x="10" y="86" width="4" height="22" rx="1" fill="#0f172a" stroke="currentColor" strokeWidth="1" />
-      <line x1="9" y1="92" x2="15" y2="92" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-      <line x1="9" y1="98" x2="15" y2="98" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-      <line x1="9" y1="104" x2="15" y2="104" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-      {/* Glowing Power Cell inside Pommel */}
-      <circle cx="12" cy="112" r="3" fill="#0f172a" stroke="currentColor" strokeWidth="1" />
-      <circle cx="12" cy="112" r="1.5" fill="#fde047" className="animate-pulse shadow-[0_0_5px_rgba(253,224,71,1)]" />
-      {/* Data Stream / Energy Emitting */}
-      <motion.g
-        animate={{ y: [0, 6, 0], opacity: [0.3, 0.8, 0.3] }}
-        transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
-      >
-        <line x1="12" y1="117" x2="12" y2="135" stroke="currentColor" strokeWidth="1" strokeDasharray="3 2" />
-        <rect x="11" y="137" width="2" height="3" fill="currentColor" />
-        <rect x="10.5" y="125" width="3" height="1" fill="white" />
-      </motion.g>
-    </svg>
+    <button
+      onClick={() => {
+        toggle();
+        onDone?.();
+      }}
+      title={light ? "Switch to dark (cyber) theme" : "Switch to light theme"}
+      aria-label="Toggle theme"
+      className={`theme-toggle flex h-9 items-center justify-center gap-2 border transition-all ${
+        withLabel ? "px-4" : "w-9"
+      } ${className}`}
+      style={{ clipPath: "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)" }}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={theme}
+          initial={{ rotate: -90, scale: 0, opacity: 0 }}
+          animate={{ rotate: 0, scale: 1, opacity: 1 }}
+          exit={{ rotate: 90, scale: 0, opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          className="flex"
+        >
+          {light ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </motion.span>
+      </AnimatePresence>
+      {withLabel && <span className="font-mono text-xs tracking-[0.2em] uppercase">{light ? "Dark mode" : "Light mode"}</span>}
+    </button>
   );
 }
 
@@ -69,20 +72,38 @@ function NavbarLink({ label, href, index, active }) {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={`text-sm font-bold transition-all tracking-[0.2em] relative px-5 py-2 flex items-center group shrink-0 uppercase italic ${
-        active ? "text-white" : "text-slate-400 hover:text-yellow-400"
+        active ? "text-white" : "text-slate-400 hover:text-white hover:[text-shadow:0_0_10px_#e879f9,0_0_22px_#22d3ee]"
       }`}
     >
       <AnimatePresence>
         {isHovered && (
           <motion.div
-            initial={{ x: -25, y: -100, opacity: 0, scaleY: 1.5 }}
-            animate={{ x: -35, y: -15, opacity: 1, scaleY: 1 }}
-            exit={{ x: -25, y: 60, opacity: 0, scaleY: 0.5 }}
-            transition={{ y: { type: "spring", stiffness: 700, damping: 18 } }}
+            initial={{ x: -27, y: -110, opacity: 0, rotate: -10 }}
+            animate={{ x: -37, y: -15, opacity: 1, rotate: 0 }}
+            exit={{ x: -27, y: 50, opacity: 0, scaleY: 0.4, filter: "brightness(3)" }}
+            transition={{
+              y: { type: "spring", stiffness: 700, damping: 18 },
+              rotate: { type: "spring", stiffness: 300, damping: 10 },
+              opacity: { duration: 0.12 },
+            }}
             className="absolute z-0 pointer-events-none flex flex-col items-center"
           >
-            <PlasmaSaber />
+            <CyberKatana />
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Neon slash streak across the label */}
+      <AnimatePresence>
+        {isHovered && (
+          <motion.span
+            key="slash"
+            initial={{ scaleX: 0, opacity: 1 }}
+            animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, times: [0, 0.45, 1], ease: "easeOut", delay: 0.12 }}
+            className="absolute left-2 right-0 top-1/2 h-[2px] -rotate-6 origin-left pointer-events-none z-20 bg-gradient-to-r from-transparent via-fuchsia-300 to-cyan-200 shadow-[0_0_10px_#e879f9]"
+          />
         )}
       </AnimatePresence>
 
@@ -100,7 +121,7 @@ function NavbarLink({ label, href, index, active }) {
         <ScrambleText text={label} trigger="hover" hoverTarget={ref} duration={420} />
       </motion.span>
 
-      <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-yellow-400 transition-all duration-300 group-hover:w-full shadow-[0_0_8px_#facc15]" />
+      <span className="absolute -bottom-1 left-0 w-0 h-[1.5px] bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-yellow-300 transition-all duration-300 group-hover:w-full shadow-[0_0_8px_#e879f9]" />
     </a>
   );
 }
@@ -136,7 +157,7 @@ function Navbar() {
             <span className="relative font-cyber font-black text-[11px] text-white">DA</span>
           </span>
           <span className="flex flex-col leading-none">
-            <span className="font-cyber text-cyan-300 text-base md:text-lg tracking-wider font-bold glitch-auto" data-text="DA's Portfolio">
+            <span className="font-cyber text-cyan-300 text-base md:text-lg tracking-wider font-bold glitch-auto whitespace-nowrap" data-text="DA's Portfolio">
               DA's Portfolio
             </span>
             <span className="text-[8px] font-mono tracking-[0.35em] text-fuchsia-400/80 mt-1">
@@ -154,14 +175,7 @@ function Navbar() {
 
         {/* Right actions */}
         <div className="flex justify-end items-center gap-3">
-          <button
-            onClick={toggleOverdrive}
-            title="OVERDRIVE (or try the Konami code)"
-            className="hidden md:flex w-9 h-9 items-center justify-center border border-yellow-400/40 text-yellow-300 hover:bg-yellow-400 hover:text-[#020617] hover:shadow-[0_0_20px_#facc15] transition-all"
-            style={{ clipPath: "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)" }}
-          >
-            <Zap className="w-4 h-4" />
-          </button>
+          <ThemeToggle className="hidden md:flex" />
           <Magnetic className="hidden lg:inline-block">
             <a href="mailto:ngoducanhzza@gmail.com" className="btn-hire">
               HIRE_ME
@@ -202,15 +216,7 @@ function Navbar() {
                   </span>
                 </motion.a>
               ))}
-              <button
-                onClick={() => {
-                  toggleOverdrive();
-                  setMobileOpen(false);
-                }}
-                className="mt-6 self-start btn-cyber !text-yellow-300 !border-yellow-400/50"
-              >
-                ⚡ Overdrive
-              </button>
+              <ThemeToggle withLabel className="mt-6 self-start" onDone={() => setMobileOpen(false)} />
             </div>
           </motion.div>
         )}
@@ -226,9 +232,13 @@ function HeroSection() {
       <div className="absolute left-0 right-0 bottom-1/3 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent pointer-events-none" />
 
       <ErrorBoundary>
-        <BusyWorkspace />
+        <div className="dark-only">
+          <BusyWorkspace />
+        </div>
       </ErrorBoundary>
-      <HeroHud />
+      <div className="dark-only">
+        <HeroHud />
+      </div>
 
       <div className="max-w-6xl mx-auto w-full grid md:grid-cols-2 gap-16 items-center relative z-10 pointer-events-none">
         <div className="[&_a]:pointer-events-auto">
@@ -311,7 +321,9 @@ function HeroSection() {
           className="flex justify-center pointer-events-auto"
         >
           <ErrorBoundary>
-            <IDCard />
+            <div className="keep-dark">
+              <IDCard />
+            </div>
           </ErrorBoundary>
         </motion.div>
       </div>
@@ -355,7 +367,7 @@ function Footer() {
   return (
     <footer id="footer" className="relative mt-24 pt-24 overflow-hidden border-t border-fuchsia-500/20">
       <div className="absolute inset-0 footer-grid pointer-events-none" />
-      <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] max-w-full h-[400px] bg-fuchsia-600/20 blur-[120px] rounded-full pointer-events-none" />
+      <div className="dark-only absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] max-w-full h-[400px] bg-fuchsia-600/20 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="relative max-w-5xl mx-auto px-6 text-center">
         <p className="text-fuchsia-400 font-mono text-xs tracking-[0.5em] mb-6">
@@ -415,7 +427,7 @@ function Footer() {
           </Magnetic>
         </div>
 
-        <p className="text-slate-600 text-[10px] font-mono tracking-[0.3em] uppercase mb-2">psst… try ↑ ↑ ↓ ↓ ← → ← → B A</p>
+        <p className="dark-only text-slate-600 text-[10px] font-mono tracking-[0.3em] uppercase mb-2">psst… try ↑ ↑ ↓ ↓ ← → ← → B A</p>
         <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-10">© 2025 Ngo Duc Anh · Cyber-Swordcraft Edition</p>
       </div>
 
@@ -432,22 +444,22 @@ function Footer() {
 export default function App() {
   return (
     <div
-      className="min-h-screen text-slate-100 font-sans overflow-x-hidden selection:bg-fuchsia-500/40 selection:text-white"
-      style={{ background: "#050e1a" }}
+      className="app-root min-h-screen text-slate-100 font-sans overflow-x-hidden selection:bg-fuchsia-500/40 selection:text-white"
     >
-      <ErrorBoundary fallback={<div className="fixed inset-0 z-0" style={{ background: "#020617" }} />}>
-        <ThreeBackground />
-      </ErrorBoundary>
-      <DataRain />
-
-      {/* Premium Global Overlays */}
-      <div className="cyber-grid-floor" />
-      <MouseSpotlight />
-      <div className="scanlines" />
-      <div className="noise-overlay" />
-      <div className="vignette" />
-      <BootSequence />
-      <CyberCursor />
+      {/* Dark (cyber) theme only: heavy atmosphere layers */}
+      <div className="dark-only">
+        <ErrorBoundary fallback={<div className="fixed inset-0 z-0" style={{ background: "#020617" }} />}>
+          <ThreeBackground />
+        </ErrorBoundary>
+        <DataRain />
+        <div className="cyber-grid-floor" />
+        <MouseSpotlight />
+        <div className="scanlines" />
+        <div className="noise-overlay" />
+        <div className="vignette" />
+        <BootSequence />
+        <CyberCursor />
+      </div>
       <ScrollBar />
       <SideRail />
       <Overdrive />

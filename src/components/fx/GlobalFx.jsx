@@ -22,7 +22,7 @@ export function DataRain() {
     window.addEventListener("resize", resize);
     const draw = (now) => {
       id = requestAnimationFrame(draw);
-      if (now - last < 55 || document.hidden) return; // ~18fps is plenty for rain
+      if (now - last < 55 || document.hidden || document.documentElement.classList.contains("theme-light")) return; // ~18fps is plenty for rain
       last = now;
       ctx.fillStyle = "rgba(2, 6, 23, 0.12)";
       ctx.fillRect(0, 0, w, h);

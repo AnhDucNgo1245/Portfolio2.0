@@ -216,7 +216,7 @@ export default function ProjectsSection() {
                   {String(selectedIndex + 1).padStart(2, '0')}
                 </div>
                 {/* Holographic Scanline Overlay */}
-                <div className="absolute inset-0 pointer-events-none opacity-20">
+                <div className="dark-only absolute inset-0 pointer-events-none opacity-20">
                   <div className="w-full h-full bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.8)_50%)] bg-[size:100%_4px]" />
                   <motion.div 
                     animate={{ y: ["-100%", "200%"] }}

@@ -186,8 +186,8 @@ export default function BusyWorkspace() {
   const [{ winCount, botCount, mobile }] = useState(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
     if (w < 768) return { winCount: 0, botCount: 0, mobile: true };
-    if (w < 1280) return { winCount: 3, botCount: 2, mobile: false };
-    return { winCount: 4, botCount: 2, mobile: false };
+    if (w < 1280) return { winCount: 1, botCount: 2, mobile: false };
+    return { winCount: 1, botCount: 2, mobile: false };
   });
 
   const windows = useMemo(
@@ -233,17 +233,27 @@ export default function BusyWorkspace() {
   }, []);
 
   // Random resting spot for a window, biased towards the sides of the hero.
+  // Random resting spot that never covers the hero text or the ID card:
+  // side gutters when the screen is wide enough, otherwise the empty bands
+  // above / below the text column.
   const spotFor = useCallback((win) => {
     const { w, h } = sizeRef.current;
-    const maxX = Math.max(12, w - win.w - 12);
-    const minY = 76;
+    const contentW = Math.min(1152, w - 48); // matches max-w-6xl + px-6
+    const left = (w - contentW) / 2;
+    const right = left + contentW;
+    const minY = 108; // below the HUD status line
     const maxY = Math.max(minY, h - win.h - 70);
-    let x;
-    const r = Math.random();
-    // Keep windows in the side gutters so the centre content stays readable.
-    if (r < 0.5) x = rand(12, Math.max(12, Math.min(maxX, w * 0.2 - win.w / 3)));
-    else x = rand(Math.min(maxX, w * 0.8 - (win.w * 2) / 3), maxX);
-    return { x, y: rand(minY, maxY) };
+    const zones = [];
+    if (left - 24 >= win.w) zones.push({ x: [12, left - win.w - 12], y: [minY, maxY] });
+    if (w - right - 24 >= win.w) zones.push({ x: [right + 12, w - win.w - 12], y: [minY, maxY] });
+    const colMaxX = Math.max(left, w / 2 - win.w - 24); // left half only (ID card is on the right)
+    const textTop = h / 2 - 200;
+    const textBottom = h / 2 + 200;
+    if (textTop - minY >= win.h) zones.push({ x: [left, colMaxX], y: [minY, textTop - win.h] });
+    if (h - 110 - win.h >= textBottom) zones.push({ x: [left, colMaxX], y: [textBottom, h - 110 - win.h] });
+    if (!zones.length) return null; // no free space: window stays hidden
+    const z = pick(zones);
+    return { x: rand(z.x[0], z.x[1]), y: rand(z.y[0], z.y[1]) };
   }, []);
 
   // ---- Bot brains ----
@@ -252,6 +262,7 @@ export default function BusyWorkspace() {
     if (reduce) {
       windows.forEach((win) => {
         const p = spotFor(win);
+        if (!p) return;
         win.x.set(p.x);
         win.y.set(p.y);
         show(win.id);
@@ -291,8 +302,9 @@ export default function BusyWorkspace() {
     };
 
     async function spawn(bot, win) {
-      claimed.add(win.id);
       const p = spotFor(win);
+      if (!p) return wander(bot);
+      claimed.add(win.id);
       const { w, h } = sizeRef.current;
       const sx = Math.min(Math.max(12, p.x + rand(-140, 140)), Math.max(12, w - win.w - 12));
       const sy = Math.min(Math.max(76, p.y + rand(-100, 100)), Math.max(76, h - win.h - 70));
@@ -320,7 +332,7 @@ export default function BusyWorkspace() {
       press(bot, true);
       toFront(win.id);
       await sleep(180);
-      const t = spotFor(win);
+      const t = spotFor(win) || { x: win.x.get(), y: win.y.get() };
       await dragTogether(bot, win, t.x, t.y, offX, rand(0.8, 1.5));
       if (!alive) return;
       // little "settle" wiggle
