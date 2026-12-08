@@ -17,7 +17,8 @@ import { HeroHud, HeroTicker } from "./components/HeroHud";
 import ScrambleText from "./components/fx/ScrambleText";
 import { Magnetic, useActiveSection } from "./components/fx/misc";
 import { DataRain, MouseSpotlight, SideRail, ScrollBar, Overdrive } from "./components/fx/GlobalFx";
-import { useTheme } from "./components/fx/theme";
+import { useTheme, useManga } from "./components/fx/theme";
+import { SpeedLines, Starburst, Sfx, Bubble, MangaClickFx, ThemeWipe, MangaPaper, ToBeContinued } from "./components/manga/MangaFx";
 
 const NAV_LINKS = [
   { label: "About", href: "#about" },
@@ -61,9 +62,12 @@ function ThemeToggle({ className = "", withLabel = false, onDone }) {
   );
 }
 
+const NAV_JP = ["自己紹介", "スキル", "作品", "実績", "連絡"];
+
 function NavbarLink({ label, href, index, active }) {
   const [isHovered, setIsHovered] = useState(false);
   const ref = useRef(null);
+  const manga = useManga();
 
   return (
     <a
@@ -75,8 +79,33 @@ function NavbarLink({ label, href, index, active }) {
         active ? "text-white" : "text-slate-400 hover:text-white hover:[text-shadow:0_0_10px_#e879f9,0_0_22px_#22d3ee]"
       }`}
     >
+      {/* Manga: comic starburst pops behind the label + katakana caption */}
       <AnimatePresence>
-        {isHovered && (
+        {manga && isHovered && (
+          <motion.div
+            key="burst"
+            initial={{ scale: 0, rotate: -40 }}
+            animate={{ scale: 1, rotate: index % 2 ? 6 : -6 }}
+            exit={{ scale: 0, rotate: 30, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 520, damping: 14 }}
+            className="absolute -inset-x-3 -inset-y-4 z-0 pointer-events-none"
+          >
+            <Starburst points={12} strokeWidth={3} className="w-full h-full" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {manga && (
+        <motion.span
+          initial={false}
+          animate={{ opacity: isHovered || active ? 1 : 0, y: isHovered || active ? 0 : -4 }}
+          className="absolute left-1/2 -translate-x-1/2 -bottom-4 font-jp font-bold text-[9px] not-italic tracking-[0.2em] text-[#e60012] whitespace-nowrap pointer-events-none"
+        >
+          {NAV_JP[index]}
+        </motion.span>
+      )}
+
+      <AnimatePresence>
+        {!manga && isHovered && (
           <motion.div
             initial={{ x: -27, y: -110, opacity: 0, rotate: -10 }}
             animate={{ x: -37, y: -15, opacity: 1, rotate: 0 }}
@@ -95,7 +124,7 @@ function NavbarLink({ label, href, index, active }) {
 
       {/* Neon slash streak across the label */}
       <AnimatePresence>
-        {isHovered && (
+        {!manga && isHovered && (
           <motion.span
             key="slash"
             initial={{ scaleX: 0, opacity: 1 }}
@@ -111,12 +140,12 @@ function NavbarLink({ label, href, index, active }) {
         <motion.span
           layoutId="nav-active"
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
-          className="absolute inset-0 border border-fuchsia-400/60 bg-fuchsia-500/10 shadow-[0_0_18px_rgba(232,121,249,0.35),inset_0_0_12px_rgba(232,121,249,0.2)]"
+          className="nav-active-pill absolute inset-0 border border-fuchsia-400/60 bg-fuchsia-500/10 shadow-[0_0_18px_rgba(232,121,249,0.35),inset_0_0_12px_rgba(232,121,249,0.2)]"
           style={{ clipPath: "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)" }}
         />
       )}
 
-      <motion.span animate={{ x: isHovered ? 12 : 0 }} className="relative z-10 whitespace-nowrap flex items-baseline gap-1.5">
+      <motion.span animate={{ x: isHovered && !manga ? 12 : 0, scale: isHovered && manga ? 1.12 : 1 }} className="relative z-10 whitespace-nowrap flex items-baseline gap-1.5">
         <span className="text-[9px] not-italic font-mono text-fuchsia-400/80">{String(index + 1).padStart(2, "0")}</span>
         <ScrambleText text={label} trigger="hover" hoverTarget={ref} duration={420} />
       </motion.span>
@@ -225,7 +254,38 @@ function Navbar() {
   );
 }
 
+function MangaHeroDecor() {
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
+      {/* Concentration lines centred on the name */}
+      <div className="absolute top-1/2 left-[28%] w-[170vmax] h-[170vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.13]">
+        <SpeedLines className="w-full h-full" inner={0.14} count={120} />
+      </div>
+      {/* Menacing SFX */}
+      <motion.div
+        initial={{ opacity: 0, scale: 2 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 12 }}
+        className="absolute left-1/2 top-[16%] hidden md:block"
+      >
+        <Sfx text="ドドドド" vertical className="text-5xl lg:text-6xl sfx-jitter" />
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, scale: 2 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 0.8, type: "spring", stiffness: 200, damping: 12 }}
+        className="absolute right-[4%] bottom-[16%] hidden lg:block"
+      >
+        <Sfx text="ゴゴゴゴ" color="#1d4ed8" className="text-4xl sfx-jitter -rotate-12 inline-block" />
+      </motion.div>
+      {/* Panel gutters, like a manga page layout */}
+      <div className="absolute inset-x-6 top-[84px] bottom-[64px] border-[3px] border-[#111] hidden md:block" />
+    </div>
+  );
+}
+
 function HeroSection() {
+  const manga = useManga();
   return (
     <section id="home" className="min-h-screen flex items-center px-6 pt-20 pb-20 relative overflow-hidden">
       <div className="absolute left-0 right-0 top-1/3 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent pointer-events-none" />
@@ -239,27 +299,47 @@ function HeroSection() {
       <div className="dark-only">
         <HeroHud />
       </div>
+      {manga && <MangaHeroDecor />}
 
       <div className="max-w-6xl mx-auto w-full grid md:grid-cols-2 gap-16 items-center relative z-10 pointer-events-none">
         <div className="[&_a]:pointer-events-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="flex items-center gap-3 mb-6"
-          >
-            <div className="h-[2px] w-10 bg-gradient-to-r from-fuchsia-500 to-cyan-400 shadow-[0_0_8px_#e879f9]" />
-            <span className="text-cyan-300/80 text-sm font-mono font-bold uppercase tracking-[0.3em]">
-              <ScrambleText text="> Hello, I am" trigger="mount" delay={300} />
-            </span>
-          </motion.div>
+          {manga ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.4, rotate: -8 }}
+              animate={{ opacity: 1, scale: 1, rotate: -3 }}
+              transition={{ type: "spring", stiffness: 300, damping: 12 }}
+              className="mb-8 inline-block origin-bottom-left"
+            >
+              <Bubble tail="left">
+                <span className="font-jp font-black text-[#e60012] mr-2">やあ!</span>
+                <span className="font-manga text-xl tracking-wider text-[#111]">HELLO, I AM…</span>
+              </Bubble>
+            </motion.div>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="flex items-center gap-3 mb-6"
+            >
+              <div className="h-[2px] w-10 bg-gradient-to-r from-fuchsia-500 to-cyan-400 shadow-[0_0_8px_#e879f9]" />
+              <span className="text-cyan-300/80 text-sm font-mono font-bold uppercase tracking-[0.3em]">
+                <ScrambleText text="> Hello, I am" trigger="mount" delay={300} />
+              </span>
+            </motion.div>
+          )}
 
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter mb-4"
+            className="hero-name relative text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter mb-4"
           >
+            {manga && (
+              <span className="absolute -left-14 top-1 hidden xl:block font-jp font-black text-lg text-[#e60012] sfx-vertical whitespace-nowrap tracking-[0.1em]">
+                ゴー・ドゥック・アイン
+              </span>
+            )}
             <span className="glitch-auto neon-flicker" data-text="NGO">
               NGO
             </span>
@@ -285,7 +365,7 @@ function HeroSection() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.8 + i * 0.08 }}
-                className="text-xs px-3 py-1 border border-cyan-500/30 bg-[#050e1a]/80 text-cyan-300/80 font-mono shadow-[0_0_10px_rgba(34,211,238,0.15)]"
+                className="manga-chip text-xs px-3 py-1 border border-cyan-500/30 bg-[#050e1a]/80 text-cyan-300/80 font-mono shadow-[0_0_10px_rgba(34,211,238,0.15)]"
               >
                 {tag}
               </motion.span>
@@ -318,7 +398,7 @@ function HeroSection() {
           initial={{ opacity: 0, x: 60 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.9, delay: 0.3 }}
-          className="flex justify-center pointer-events-auto"
+          className="flex flex-col items-center pointer-events-auto"
         >
           <ErrorBoundary>
             <div className="keep-dark">
@@ -364,17 +444,32 @@ function CyberDivider({ icon = "❖", code = "0x00" }) {
 const FOOTER_TICKER = "END_OF_TRANSMISSION /// THANKS FOR VISITING /// STAY CYBER /// ";
 
 function Footer() {
+  const manga = useManga();
   return (
     <footer id="footer" className="relative mt-24 pt-24 overflow-hidden border-t border-fuchsia-500/20">
       <div className="absolute inset-0 footer-grid pointer-events-none" />
+      {manga && (
+        <div className="absolute top-[30%] left-1/2 w-[160vmax] h-[160vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.12] pointer-events-none">
+          <SpeedLines className="w-full h-full" inner={0.12} count={130} />
+        </div>
+      )}
       <div className="dark-only absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] max-w-full h-[400px] bg-fuchsia-600/20 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="relative max-w-5xl mx-auto px-6 text-center">
-        <p className="text-fuchsia-400 font-mono text-xs tracking-[0.5em] mb-6">
-          [05] {"// "}
-          <ScrambleText text="UPLINK_READY" />
-        </p>
-        <h2 className="font-cyber font-black text-4xl sm:text-6xl md:text-7xl leading-[1.05] tracking-tight mb-10">
+        {manga ? (
+          <p className="chapter-label mb-6">
+            第05話 <span className="mx-2">·</span> 連絡
+          </p>
+        ) : (
+          <p className="text-fuchsia-400 font-mono text-xs tracking-[0.5em] mb-6">
+            [05] {"// "}
+            <ScrambleText text="UPLINK_READY" />
+          </p>
+        )}
+        <h2 className="footer-title relative font-cyber font-black text-4xl sm:text-6xl md:text-7xl leading-[1.05] tracking-tight mb-10">
+          {manga && (
+            <Sfx text="ドン!" className="absolute -top-14 right-0 md:right-[8%] text-4xl md:text-5xl sfx-jitter" />
+          )}
           <span className="block text-white glitch-auto" data-text="LET'S BUILD">
             LET'S BUILD
           </span>
@@ -383,7 +478,7 @@ function Footer() {
           </span>
         </h2>
 
-        <div className="max-w-xl mx-auto text-left bg-[#020617]/90 border border-cyan-500/30 shadow-[0_0_40px_rgba(34,211,238,0.12)] mb-12">
+        <div className="manga-panel max-w-xl mx-auto text-left bg-[#020617]/90 border border-cyan-500/30 shadow-[0_0_40px_rgba(34,211,238,0.12)] mb-12">
           <div className="flex items-center gap-2 px-3 py-2 border-b border-cyan-500/20 text-[10px] font-mono text-cyan-300 tracking-widest">
             <Terminal className="w-3.5 h-3.5" /> contact.sh
             <span className="ml-auto flex gap-1.5">
@@ -428,7 +523,14 @@ function Footer() {
         </div>
 
         <p className="dark-only text-slate-600 text-[10px] font-mono tracking-[0.3em] uppercase mb-2">psst… try ↑ ↑ ↓ ↓ ← → ← → B A</p>
-        <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-10">© 2025 Ngo Duc Anh · Cyber-Swordcraft Edition</p>
+        <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-10">
+          © 2025 Ngo Duc Anh · {manga ? "Manga Edition" : "Cyber-Swordcraft Edition"}
+        </p>
+        {manga && (
+          <div className="flex justify-end pb-8">
+            <ToBeContinued />
+          </div>
+        )}
       </div>
 
       <div className="relative overflow-hidden bg-fuchsia-500 text-[#020617] py-1.5">
@@ -463,6 +565,9 @@ export default function App() {
       <ScrollBar />
       <SideRail />
       <Overdrive />
+      <ThemeWipe />
+      <MangaClickFx />
+      <MangaPaper />
 
       <Navbar />
 

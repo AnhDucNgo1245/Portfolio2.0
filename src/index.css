@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@100;300;400;700&family=Inter:wght@300;400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@100;300;400;700&family=Inter:wght@300;400;700&family=Bangers&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -237,12 +237,6 @@ h1, h2, h3, h4, .font-cyber {
   background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 6, 23, 0.75) 100%);
 }
 
-/* Radar sweep */
-.radar-sweep {
-  background: conic-gradient(from 0deg, rgba(250, 204, 21, 0.45), transparent 25%);
-  border-radius: 9999px;
-  animation: spin 2.4s linear infinite;
-}
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -459,125 +453,391 @@ html.screen-shake body { animation: shake 0.45s steps(6); }
 }
 
 /* =====================================================================
-   LIGHT THEME — clean & calm. Toggled by html.theme-light.
-   Strips neon/glitch noise and remaps the dark palette to a light one.
-   `.keep-dark` subtrees (the ID card) are left untouched.
+   LIGHT THEME = MANGA EDITION (html.theme-light)
+   Ink on paper, screentone, thick panel borders, hard shadows,
+   comic lettering and a red / blue / yellow mecha palette.
+   `.keep-dark` subtrees (the ID card) stay cyber.
    ===================================================================== */
 .app-root { background: #050e1a; }
 
-.theme-toggle {
-  border-color: rgba(250, 204, 21, 0.45);
-  color: #fde047;
+.theme-toggle { border-color: rgba(250, 204, 21, 0.45); color: #fde047; }
+.theme-toggle:hover { background: #facc15; color: #020617; box-shadow: 0 0 20px #facc15; }
+
+/* ---- Manga primitives (used by manga-only components) ---- */
+.font-manga { font-family: "Bangers", "Zen Kaku Gothic New", sans-serif; letter-spacing: 0.04em; }
+.font-sfx { font-family: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif; }
+.font-jp { font-family: "Zen Kaku Gothic New", sans-serif; }
+.sfx {
+  font-family: "Dela Gothic One", sans-serif;
+  line-height: 1;
+  -webkit-text-stroke: 6px #111;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #111 !important;
+  white-space: nowrap;
 }
-.theme-toggle:hover {
-  background: #facc15;
-  color: #020617;
-  box-shadow: 0 0 20px #facc15;
+.sfx-vertical { writing-mode: vertical-rl; text-orientation: upright; }
+.sfx-stroke { -webkit-text-stroke: 5px #111; paint-order: stroke fill; }
+.sfx-jitter { animation: sfx-jitter 0.18s steps(2) infinite; }
+@keyframes sfx-jitter {
+  0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
+  50% { transform: translate(1.5px, -1.5px) rotate(var(--r, 0deg)); }
+  100% { transform: translate(-1px, 1px) rotate(var(--r, 0deg)); }
+}
+.speed-flicker { animation: speed-flicker 0.5s steps(2) infinite; transform-origin: center; }
+@keyframes speed-flicker {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(1.2deg) scale(1.02); }
 }
 
+.manga-bubble {
+  position: relative;
+  display: inline-block;
+  background: #fff;
+  border: 3px solid #111;
+  border-radius: 999px;
+  padding: 0.6rem 1.4rem;
+  box-shadow: 4px 4px 0 #111;
+}
+.manga-bubble::after,
+.manga-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -18px;
+  left: 28px;
+  border-style: solid;
+}
+.manga-bubble::before { border-width: 18px 6px 0 14px; border-color: #111 transparent transparent transparent; }
+.manga-bubble::after { bottom: -11px; left: 32px; border-width: 12px 3px 0 9px; border-color: #fff transparent transparent transparent; }
+
+.chapter-label {
+  display: inline-flex;
+  align-items: center;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-weight: 900;
+  font-size: 0.95rem;
+  letter-spacing: 0.25em;
+  color: #fff;
+  background: #111;
+  padding: 0.3rem 1rem;
+  transform: skewX(-10deg);
+  box-shadow: 4px 4px 0 #e60012;
+}
+
+.hanko {
+  font-family: "Zen Kaku Gothic New", serif;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: #e60012;
+  border: 3px double #e60012;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.85);
+  mix-blend-mode: multiply;
+}
+
+.tbc-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: #fff;
+  background: #111;
+  padding: 0.55rem 2.6rem 0.55rem 1.4rem;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%, 12px 50%);
+  font-family: "Bangers", sans-serif;
+}
+
+/* =================== THEME SWITCH =================== */
 html.theme-light { color-scheme: light; }
-html.theme-light body { background: #f4f6fb; color: #0f172a; }
+html.theme-light body { background: #f7f3ea; color: #111; }
 html.theme-light .app-root {
-  background-color: #f4f6fb;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
-  background-size: 22px 22px;
-  color: #0f172a;
+  color: #111;
+  background-color: #f7f3ea;
+  /* paper fibre + screentone */
+  background-image:
+    radial-gradient(rgba(17, 17, 17, 0.09) 1px, transparent 1.3px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+  background-size: 8px 8px, 100% 100%;
 }
 html.theme-light .dark-only { display: none !important; }
-
-/* Native cursor back */
 html.theme-light.cyber-cursor,
 html.theme-light.cyber-cursor * { cursor: revert !important; }
 
-/* Kill glows, glitches, flicker and other loud effects */
-html.theme-light :not(.keep-dark, .keep-dark *) {
-  text-shadow: none !important;
-  box-shadow: none !important;
-}
+/* Kill cyber glow / glitch everywhere except the ID card */
+html.theme-light :not(.keep-dark, .keep-dark *) { text-shadow: none !important; box-shadow: none !important; }
 html.theme-light [class*="drop-shadow"]:not(.keep-dark *) { filter: none !important; }
 html.theme-light .glitch-auto::before,
 html.theme-light .glitch-auto::after,
 html.theme-light .glitch-text::before,
 html.theme-light .glitch-text::after { display: none; }
-html.theme-light .neon-flicker,
-html.theme-light .btn-hire { animation: none; }
+html.theme-light .neon-flicker { animation: none; }
 html.theme-light .outline-word,
-html.theme-light .radar-sweep { display: none; }
 html.theme-light .divider-pulse,
-html.theme-light .shine::before { display: none; }
-html.theme-light .nav-line {
-  animation: none;
-  background: rgba(15, 23, 42, 0.08);
-}
-html.theme-light .footer-grid { display: none; }
+html.theme-light .shine::before,
+html.theme-light .tilt-glare,
+html.theme-light .footer-grid { display: none !important; }
 html.theme-light .od-target { animation: none !important; filter: none !important; }
+html.theme-light .backdrop-blur-sm,
+html.theme-light .backdrop-blur-md { backdrop-filter: none; }
 
-/* Gradient text → calm two-tone */
+/* ---- Typography: comic lettering ---- */
+html.theme-light :is(h1, h2, h3, h4, .font-cyber):not(.keep-dark *) {
+  font-family: "Bangers", "Zen Kaku Gothic New", sans-serif !important;
+  letter-spacing: 0.04em;
+  font-weight: 400 !important;
+}
+html.theme-light .font-sans,
+html.theme-light body { font-family: "Zen Kaku Gothic New", "Inter", sans-serif; }
+
+/* Hero name: inked letters with red offset */
+html.theme-light .hero-name { font-size: clamp(4rem, 9vw, 7.5rem); line-height: 0.95; }
+html.theme-light .hero-name > span:not(.sfx-vertical) {
+  -webkit-text-stroke: 3px #111;
+  paint-order: stroke fill;
+  text-shadow: 6px 6px 0 #111 !important;
+}
+html.theme-light .hero-name .glitch-auto.neon-flicker { color: #fff !important; }
 html.theme-light .text-gradient,
 html.theme-light .text-gradient-hot {
-  background: linear-gradient(90deg, #0e7490, #4f46e5);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none !important;
+  color: #e60012 !important;
+  -webkit-text-fill-color: #e60012;
+  -webkit-text-stroke: 2px #111;
+  paint-order: stroke fill;
   animation: none;
   filter: none;
 }
 
-/* ---- Surfaces ---- */
+/* Section titles: white letters, ink stroke, red shadow */
+html.theme-light h2.neon-title,
+html.theme-light h2.footer-title > span.glitch-auto {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  -webkit-text-stroke: 3px #111;
+  paint-order: stroke fill;
+  text-shadow: 6px 6px 0 #e60012 !important;
+  font-size: clamp(2.8rem, 7vw, 5.5rem);
+}
+html.theme-light h2.footer-title .text-gradient-hot { -webkit-text-fill-color: #ffd400; color: #ffd400 !important; text-shadow: 6px 6px 0 #1d4ed8 !important; }
+
+/* ---- Palette remap ---- */
+html.theme-light :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300):not(.keep-dark *) { color: #111 !important; }
+html.theme-light :is(.text-slate-400, .text-slate-500, .text-slate-600, [class^="text-white/"], [class*=" text-white/"]):not(.keep-dark *) { color: #555 !important; }
+html.theme-light :is([class^="text-cyan-"], [class*=" text-cyan-"]):not(.keep-dark *) { color: #1d4ed8 !important; }
+html.theme-light :is([class^="text-fuchsia-"], [class*=" text-fuchsia-"]):not(.keep-dark *) { color: #e60012 !important; }
+html.theme-light :is([class^="text-yellow-"], [class*=" text-yellow-"]):not(.keep-dark *) { color: #b45309 !important; }
+html.theme-light :is([class^="text-lime-"], [class*=" text-lime-"], [class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-green-"], [class*=" text-green-"]):not(.keep-dark *) { color: #15803d !important; }
+html.theme-light .text-\[\#020617\], html.theme-light .text-\[\#111\] { color: #111 !important; }
+html.theme-light .hover\:text-white:hover:not(.keep-dark *) { color: #e60012 !important; }
+
 html.theme-light :is([class^="bg-[#0"], [class*=" bg-[#0"], .bg-slate-900, [class^="bg-slate-900/"], [class*=" bg-slate-900/"], [class^="bg-slate-800"], [class*=" bg-slate-800"], [class^="bg-emerald-950"], [class*=" bg-emerald-950"], [class^="bg-cyan-950"], [class*=" bg-cyan-950"]):not(.keep-dark, .keep-dark *) {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: #fff !important;
 }
 html.theme-light :is(.bg-white\/5, [class^="bg-cyan-500/"], [class*=" bg-cyan-500/"], [class^="bg-fuchsia-500/"], [class*=" bg-fuchsia-500/"], [class^="bg-cyan-400/"], [class*=" bg-cyan-400/"], [class^="bg-emerald-500/"], [class*=" bg-emerald-500/"]):not(.keep-dark *) {
-  background-color: rgba(15, 23, 42, 0.05) !important;
+  background-color: rgba(17, 17, 17, 0.06) !important;
 }
-html.theme-light nav { background-image: none !important; }
-html.theme-light nav.backdrop-blur-xl,
-html.theme-light nav[class*="backdrop-blur"] { background-color: rgba(255, 255, 255, 0.85) !important; border-bottom: 1px solid #e2e8f0; }
-html.theme-light .backdrop-blur-sm,
-html.theme-light .backdrop-blur-md { backdrop-filter: none; }
+html.theme-light :is(.bg-fuchsia-400, .bg-fuchsia-500):not(.keep-dark *) { background-color: #e60012 !important; }
+html.theme-light :is(.bg-cyan-300, .bg-cyan-400):not(.keep-dark *) { background-color: #1d4ed8 !important; }
+html.theme-light :is(.bg-lime-400, .bg-green-500, .bg-emerald-400):not(.keep-dark *) { background-color: #111 !important; }
 
-/* ---- Text ---- */
-html.theme-light :is(.text-white, .text-slate-100, .text-slate-200):not(.keep-dark *) { color: #0f172a !important; }
-html.theme-light :is(.text-slate-300):not(.keep-dark *) { color: #334155 !important; }
-html.theme-light :is(.text-slate-400, .text-slate-500, .text-slate-600, [class^="text-white/"], [class*=" text-white/"]):not(.keep-dark *) { color: #64748b !important; }
-html.theme-light :is([class^="text-cyan-"], [class*=" text-cyan-"]):not(.keep-dark *) { color: #0e7490 !important; }
-html.theme-light :is([class^="text-fuchsia-"], [class*=" text-fuchsia-"]):not(.keep-dark *) { color: #a21caf !important; }
-html.theme-light :is([class^="text-yellow-"], [class*=" text-yellow-"]):not(.keep-dark *) { color: #b45309 !important; }
-html.theme-light :is([class^="text-lime-"], [class*=" text-lime-"], [class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-green-"], [class*=" text-green-"]):not(.keep-dark *) { color: #047857 !important; }
-/* Dark text sitting on bright chips stays dark */
-html.theme-light .text-\[\#020617\] { color: #020617 !important; }
-html.theme-light .hover\:text-white:hover:not(.keep-dark *) { color: #0f172a !important; }
-
-/* ---- Borders ---- */
 html.theme-light :is([class^="border-white/"], [class*=" border-white/"], .border-slate-800, [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-fuchsia-"], [class*=" border-fuchsia-"], [class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-yellow-"], [class*=" border-yellow-"]):not(.keep-dark, .keep-dark *) {
-  border-color: #e2e8f0 !important;
+  border-color: #111 !important;
 }
-html.theme-light :is([class*="hover:border-cyan"]):hover:not(.keep-dark *) { border-color: #0e7490 !important; }
 
-/* ---- Accent strips / tickers: flat & quiet ---- */
+/* ---- Panels: thick ink frame + hard shadow ---- */
+html.theme-light .manga-panel:not(.keep-dark *) {
+  background: #fff !important;
+  border: 3px solid #111 !important;
+  box-shadow: 6px 6px 0 #111 !important;
+  clip-path: none !important;
+  border-radius: 0 !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+html.theme-light .manga-panel.manga-sm { border-width: 2.5px !important; box-shadow: 4px 4px 0 #111 !important; }
+html.theme-light .manga-panel:hover { box-shadow: 9px 9px 0 #e60012 !important; }
+html.theme-light .manga-panel.is-active {
+  background: #ffd400 !important;
+  box-shadow: 5px 5px 0 #e60012 !important;
+  transform: translateX(6px) rotate(-0.6deg);
+}
+html.theme-light .manga-panel.is-active * { color: #111 !important; }
+
+/* Speech-bubble text boxes (About bio, project description) */
+html.theme-light .manga-bubble-box {
+  position: relative;
+  background: #fff !important;
+  border: 3px solid #111 !important;
+  border-radius: 28px !important;
+  padding: 1.2rem 1.5rem !important;
+  box-shadow: 5px 5px 0 #111 !important;
+  font-family: "Zen Kaku Gothic New", sans-serif !important;
+}
+html.theme-light .manga-bubble-box > .absolute { display: none; }
+
+/* Chips */
+html.theme-light .manga-chip:not(.keep-dark *) {
+  background: #fff !important;
+  border: 2px solid #111 !important;
+  box-shadow: 3px 3px 0 #111 !important;
+  clip-path: none !important;
+  color: #111 !important;
+  font-weight: 700;
+}
+html.theme-light .manga-chip:hover { background: #ffd400 !important; }
+
+/* Skill tabs */
+html.theme-light .manga-tab { clip-path: none !important; font-family: "Bangers", sans-serif !important; font-size: 15px !important; letter-spacing: 0.08em !important; }
+html.theme-light .manga-tab > div:first-child { background: #fff !important; border: 3px solid #111 !important; box-shadow: 4px 4px 0 #111 !important; }
+html.theme-light .manga-tab.is-active > div:first-child { background: #111 !important; box-shadow: 4px 4px 0 #e60012 !important; }
+html.theme-light .manga-tab.is-active span { color: #fff !important; }
+html.theme-light .manga-tab.is-active span span { color: #ffd400 !important; }
+html.theme-light .manga-tab > div.h-\[2px\] { display: none; }
+
+
+/* Avatar → black & white halftone print */
+html.theme-light .manga-avatar { border: 4px solid #111 !important; }
+html.theme-light .manga-avatar img { filter: grayscale(1) contrast(1.35) !important; mix-blend-mode: normal !important; opacity: 1 !important; }
+html.theme-light .manga-avatar > span:last-child {
+  background: radial-gradient(rgba(17, 17, 17, 0.35) 1px, transparent 1.4px) !important;
+  background-size: 5px 5px !important;
+  mix-blend-mode: multiply;
+}
+html.theme-light .holo-layer { display: none; }
+
+/* Project giant index & timeline */
+html.theme-light .proj-index { -webkit-text-stroke: 3px #111 !important; color: transparent !important; opacity: 0.12; font-family: "Bangers", sans-serif !important; }
+html.theme-light .timeline-fill { background: #111 !important; width: 4px !important; }
+
+/* ---- Navbar ---- */
+html.theme-light nav { background: #fff !important; background-image: none !important; border-bottom: 4px solid #111; }
+html.theme-light nav a.italic { font-family: "Bangers", sans-serif !important; font-style: normal; font-size: 1.15rem; letter-spacing: 0.08em; }
+html.theme-light .nav-active-pill {
+  background: #111 !important;
+  border: none !important;
+  clip-path: none !important;
+  transform: skewX(-10deg);
+  box-shadow: 4px 4px 0 #e60012 !important;
+}
+html.theme-light nav a:has(.nav-active-pill) span { color: #fff !important; }
+html.theme-light nav a:has(.nav-active-pill) span.font-mono { color: #ffd400 !important; }
+html.theme-light nav a:has(.nav-active-pill) span.font-jp { color: #e60012 !important; }
+html.theme-light .nav-line { display: none; }
+
+/* ---- Buttons ---- */
+html.theme-light .btn-cyber {
+  font-family: "Bangers", sans-serif !important;
+  font-size: 1.15rem !important;
+  letter-spacing: 0.08em;
+  color: #111 !important;
+  background: #fff;
+  border: 3px solid #111 !important;
+  clip-path: none;
+  box-shadow: 5px 5px 0 #111 !important;
+}
+html.theme-light .btn-cyber::after { display: none; }
+html.theme-light .btn-cyber:hover { background: #ffd400; transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #e60012 !important; }
+html.theme-light .btn-hire {
+  background: #e60012;
+  color: #fff;
+  font-family: "Bangers", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  border: 3px solid #111;
+  clip-path: none;
+  box-shadow: 4px 4px 0 #111 !important;
+  transform: rotate(-3deg);
+  animation: none;
+}
+html.theme-light .btn-hire:hover { background: #ffd400; color: #111; transform: rotate(2deg) scale(1.05); }
+html.theme-light .theme-toggle { border: 3px solid #111; color: #111; background: #ffd400; clip-path: none !important; box-shadow: 3px 3px 0 #111 !important; }
+html.theme-light .theme-toggle:hover { background: #111; color: #ffd400; }
+
+/* Tickers → black ink strips with comic lettering */
 html.theme-light .bg-yellow-300.overflow-hidden,
 html.theme-light .bg-fuchsia-500.overflow-hidden {
-  background: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #0f172a !important;
+  background: #111 !important;
+  border-color: #111 !important;
+  transform: rotate(-1deg) scale(1.02);
 }
 html.theme-light .bg-yellow-300.overflow-hidden *,
-html.theme-light .bg-fuchsia-500.overflow-hidden * { color: #f8fafc !important; }
+html.theme-light .bg-fuchsia-500.overflow-hidden * { color: #fff !important; font-family: "Bangers", sans-serif !important; font-size: 15px; letter-spacing: 0.12em; }
 
-/* Buttons */
-html.theme-light .btn-cyber {
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-  background: #ffffff;
+/* Misc */
+html.theme-light ::-webkit-scrollbar-track { background: #f7f3ea; }
+html.theme-light ::-webkit-scrollbar-thumb { background: #111; border-color: #111; }
+html.theme-light ::-webkit-scrollbar-thumb:hover { background: #e60012; }
+html.theme-light ::selection { background: #ffd400; color: #111; }
+html.theme-light .manga-paper { background: linear-gradient(90deg, rgba(17, 17, 17, 0.04), transparent 6%, transparent 94%, rgba(17, 17, 17, 0.04)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sfx-jitter, .speed-flicker { animation: none; }
 }
-html.theme-light .btn-cyber:hover { background: #0f172a; color: #ffffff !important; border-color: #0f172a !important; }
-html.theme-light .btn-hire { background: #0f172a; color: #ffffff; }
-html.theme-light .btn-hire:hover { background: #4f46e5; }
-html.theme-light .theme-toggle { border-color: #cbd5e1; color: #334155; background: #ffffff; }
-html.theme-light .theme-toggle:hover { background: #0f172a; color: #ffffff; }
 
-/* Scroll bar & scrollbar */
-html.theme-light ::-webkit-scrollbar-track { background: #f1f5f9; }
-html.theme-light ::-webkit-scrollbar-thumb { background: #cbd5e1; border-color: #e2e8f0; }
+/* Manga primitives keep their own ink shadows (beat the global reset) */
+html.theme-light .sfx { text-shadow: 4px 4px 0 #111 !important; }
+html.theme-light .manga-bubble { box-shadow: 4px 4px 0 #111 !important; }
+html.theme-light .chapter-label { box-shadow: 4px 4px 0 #e60012 !important; }
 
-html.theme-light ::selection { background: rgba(79, 70, 229, 0.2); color: #0f172a; }
+/* ---- Manga layout fixes ---- */
+.chapter-label { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
+html.theme-light h2.footer-title > span.block { display: block; }
+/* Higher specificity than the palette remap */
+html.theme-light nav span.nav-active-pill.nav-active-pill.nav-active-pill {
+  background: #111 !important;
+  border: none !important;
+}
+/* Coloured numbers get an ink outline so they read on white paper */
+html.theme-light .manga-panel .font-cyber:is(.text-2xl, .text-3xl) {
+  -webkit-text-stroke: 1.5px #111;
+  paint-order: stroke fill;
+}
+
+/* ---- ID card lanyard ---- */
+.cable-flow { animation: cable-flow 0.9s linear infinite; }
+.cable-flow-slow { animation-duration: 1.6s; }
+@keyframes cable-flow { to { stroke-dashoffset: -36; } }
+.card-sway { animation: card-sway 5s ease-in-out infinite; }
+@keyframes card-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cable-flow, .card-sway { animation: none; }
+}
+
+/* ---- Skills evidence (manga) ---- */
+html.theme-light .strip-cell { border: 2px solid #111 !important; font-family: "Bangers", sans-serif !important; font-size: 11px !important; }
+html.theme-light .strip-cell.is-used { background: #ffd400 !important; color: #111 !important; box-shadow: 2px 2px 0 #111 !important; }
+html.theme-light .strip-cell:not(.is-used) { background: transparent !important; color: #bbb !important; border-style: dashed !important; border-color: #bbb !important; }
+html.theme-light .usage-track { background: #fff !important; border: 2px solid #111 !important; height: 14px; }
+html.theme-light .usage-fill { background: repeating-linear-gradient(45deg, #1d4ed8 0 4px, #4f7cff 4px 8px) !important; border-right: 2px solid #111; }
+html.theme-light .main-badge { background: #e60012 !important; color: #fff !important; border: 2px solid #111 !important; transform: rotate(-3deg); font-family: "Bangers", sans-serif; letter-spacing: 0.1em; font-size: 11px; }
+html.theme-light .btn-cyber { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* ---- Projects: Mission Control ---- */
+.road-dash {
+  background: repeating-linear-gradient(to bottom, #f8fafc 0 18px, transparent 18px 36px);
+  animation: road-run 0.5s linear infinite;
+}
+@keyframes road-run { to { background-position: 0 36px; } }
+
+/* ---- Achievements: Hall of Fame + Chronicle ---- */
+.fame-border { animation: spin 4s linear infinite; }
+
+html.theme-light .spotlight { box-shadow: 8px 8px 0 #111 !important; }
+html.theme-light .spot-nav { border: 2px solid #111 !important; background: #fff; color: #111 !important; box-shadow: 2px 2px 0 #111 !important; }
+html.theme-light .spot-nav:hover { background: #ffd400; }
+html.theme-light .proj-badge { border: 2px solid #111 !important; color: #111 !important; background: #fff !important; font-family: "Bangers", sans-serif !important; font-size: 11px !important; letter-spacing: 0.08em; }
+html.theme-light .proj-badge.is-live { background: #ffd400 !important; }
+html.theme-light .pv-frame { box-shadow: 4px 4px 0 #111 !important; }
+html.theme-light .road-dash { background: repeating-linear-gradient(to bottom, #111 0 18px, transparent 18px 36px); }
+html.theme-light .manga-tab:not(.is-active) > div:first-child { background: #fff !important; }
+
+html.theme-light .fame-border { display: none; }
+html.theme-light .fame-card { padding: 0 !important; }
+html.theme-light .fame-card:nth-child(1) { transform: rotate(-1deg); }
+html.theme-light .chron-badge { border-top-width: 5px !important; }
+html.theme-light .chron-rail { background: #fff !important; border: 2px solid #111; height: 10px; }
+html.theme-light .chron-fill { background: repeating-linear-gradient(45deg, #111 0 6px, #ffd400 6px 12px) !important; }
+html.theme-light .chron-arrow { border-left-color: #111 !important; }
+html.theme-light .chron-year { color: #111 !important; -webkit-text-stroke: 0; font-size: 1.9rem; }

@@ -66,7 +66,7 @@ export default function AboutSection() {
               }}
             />
 
-            <div className="holo-img group/avatar absolute inset-3 overflow-hidden rounded-full border-[3px] border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.3)] bg-slate-900">
+            <div className="manga-avatar holo-img group/avatar absolute inset-3 overflow-hidden rounded-full border-[3px] border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.3)] bg-slate-900">
               <img
                 src={avatarImg}
                 alt="Ngô Đức Anh"
@@ -94,7 +94,7 @@ export default function AboutSection() {
                     <motion.span
                       animate={{ rotate: -360 }}
                       transition={{ repeat: Infinity, duration: 26, ease: "linear" }}
-                      className="block px-2 py-0.5 text-[9px] font-mono font-bold tracking-widest bg-[#020617]/90 border"
+                      className="manga-chip block px-2 py-0.5 text-[9px] font-mono font-bold tracking-widest bg-[#020617]/90 border"
                       style={{
                         color: ["#22d3ee", "#e879f9", "#facc15"][i % 3],
                         borderColor: ["#22d3ee", "#e879f9", "#facc15"][i % 3] + "80",
@@ -112,7 +112,7 @@ export default function AboutSection() {
             <motion.div
               animate={{ y: [-4, 4, -4] }}
               transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-              className="absolute -bottom-2 -right-4 lg:-right-8 bg-[#0a1526]/90 border-l-2 border-emerald-400 px-5 py-3 shadow-[0_0_20px_rgba(16,185,129,0.3)] flex flex-col gap-0.5 backdrop-blur-md z-10"
+              className="manga-panel absolute -bottom-2 -right-4 lg:-right-8 bg-[#0a1526]/90 border-l-2 border-emerald-400 px-5 py-3 shadow-[0_0_20px_rgba(16,185,129,0.3)] flex flex-col gap-0.5 backdrop-blur-md z-10"
               style={{
                 clipPath:
                   "polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)",
@@ -153,7 +153,7 @@ export default function AboutSection() {
               <ScrambleText text="> cat ./identity.txt" />
             </div>
 
-            <div className="relative bg-slate-900/40 border border-cyan-500/10 p-6 backdrop-blur-sm shadow-[inset_0_0_30px_rgba(0,0,0,0.4)]">
+            <div className="manga-bubble-box relative bg-slate-900/40 border border-cyan-500/10 p-6 backdrop-blur-sm shadow-[inset_0_0_30px_rgba(0,0,0,0.4)]">
               {/* Target Brackets */}
               <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500/40" />
               <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-500/40" />
@@ -172,7 +172,7 @@ export default function AboutSection() {
           {/* Count-up stats */}
           <div className="grid grid-cols-4 gap-2">
             {STATS.map((st) => (
-              <TiltCard key={st.label} color={st.color} max={14} className="shine bg-[#0a1526]/80 border p-3 text-center" style={{ borderColor: st.color + "40" }}>
+              <TiltCard key={st.label} color={st.color} max={14} className="manga-panel shine bg-[#0a1526]/80 border p-3 text-center" style={{ borderColor: st.color + "40" }}>
                 <div className="font-cyber font-black text-2xl sm:text-3xl" style={{ color: st.color, textShadow: `0 0 14px ${st.color}90` }}>
                   <CountUp to={st.to} suffix={st.suffix} />
                 </div>
@@ -193,7 +193,7 @@ export default function AboutSection() {
               <TiltCard
                 key={label}
                 max={8}
-                className="shine group flex items-center gap-3 bg-[#0a1526] border border-white/5 hover:border-cyan-400/40 p-2 px-3 overflow-hidden shadow-inner transition-colors"
+                className="manga-panel manga-sm shine group flex items-center gap-3 bg-[#0a1526] border border-white/5 hover:border-cyan-400/40 p-2 px-3 overflow-hidden shadow-inner transition-colors"
               >
                 <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-cyan-500/30 group-hover:bg-cyan-400 transition-colors shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
                 <div className="bg-slate-800/80 p-1.5 rounded border border-white/5">
@@ -228,7 +228,7 @@ export default function AboutSection() {
                 <motion.span
                   key={h}
                   whileHover={{ y: -3, scale: 1.05 }}
-                  className="text-[10px] px-5 py-2 bg-emerald-950/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-400 transition-all cursor-crosshair shadow-[inset_0_0_12px_rgba(16,185,129,0.1)] font-mono font-bold tracking-widest uppercase flex items-center gap-2"
+                  className="manga-chip text-[10px] px-5 py-2 bg-emerald-950/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-400 transition-all cursor-crosshair shadow-[inset_0_0_12px_rgba(16,185,129,0.1)] font-mono font-bold tracking-widest uppercase flex items-center gap-2"
                   style={{
                     clipPath:
                       "polygon(10px 0, 100% 0, 100% 65%, calc(100% - 10px) 100%, 0 100%, 0 35%)",

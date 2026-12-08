@@ -1,199 +1,223 @@
-import { useRef } from 'react'
-import { motion, useInView, useScroll, useSpring } from 'framer-motion'
-import { Database, Trophy } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { motion, useInView } from 'framer-motion'
+import { Trophy, Medal, BadgeCheck } from 'lucide-react'
 import SectionWrapper from './SectionWrapper'
 import TiltCard from './fx/TiltCard'
-import ScrambleText from './fx/ScrambleText'
 import { CountUp } from './fx/misc'
+import { useManga } from './fx/theme'
+import { Starburst } from './manga/MangaFx'
 
 const ACHIEVEMENTS = [
-  { year: '2025', name: 'Top 8 – Startup Olympics 2025 (NEU)', type: 'comp', tag: 'STARTUP_OLY' },
-  { year: '2024', name: 'Top 7 – CodeFest 2024 (JSClub – FPT University)', type: 'comp', tag: 'CODEFEST' },
-  { year: '2023', name: 'IELTS 6.0 Certificate', type: 'cert', tag: 'IELTS_VERIF' },
-  { year: '2018', name: 'Encouragement Award - AMC Australia', type: 'award', tag: 'AMC_AUS' },
-  { year: '2018', name: 'Encouragement Award - City-level Physics', type: 'award', tag: 'PROG_PHYS' },
-  { year: '2018', name: '3rd Prize - City-level Scientific Research', type: 'award', tag: 'SCI_RES' },
-  { year: '2018', name: 'Excellent Student - Lao Cai City', type: 'award', tag: 'EXCEL_STUD' },
-  { year: '2017', name: 'Encouragement Award - Computer Programming', type: 'award', tag: 'PROG_COMP' },
-  { year: '2017', name: 'Encouragement Award - AMC Australia', type: 'award', tag: 'AMC_AUS' },
-  { year: '2016', name: 'Encouragement Award - AMC Australia', type: 'award', tag: 'AMC_AUS' },
+  { year: 2025, name: 'Top 8 – Startup Olympics 2025 (NEU)', type: 'comp' },
+  { year: 2024, name: 'Top 7 – CodeFest 2024 (JSClub – FPT University)', type: 'comp' },
+  { year: 2023, name: 'IELTS 6.0 Certificate', type: 'cert' },
+  { year: 2018, name: 'Encouragement Award – AMC Australia', type: 'award' },
+  { year: 2018, name: 'Encouragement Award – City-level Physics', type: 'award' },
+  { year: 2018, name: '3rd Prize – City-level Scientific Research', type: 'award' },
+  { year: 2018, name: 'Excellent Student – Lao Cai City', type: 'award' },
+  { year: 2017, name: 'Encouragement Award – Computer Programming', type: 'award' },
+  { year: 2017, name: 'Encouragement Award – AMC Australia', type: 'award' },
+  { year: 2016, name: 'Encouragement Award – AMC Australia', type: 'award' },
 ]
 
-const TYPE_STYLES = {
-  award: { color: '#fbbf24', label: 'AWARD' },
-  cert:  { color: '#06b6d4', label: 'CERT' },
-  comp:  { color: '#10b981', label: 'COMP' },
+// The three headline results, with their real rank / score
+const FEATURED = [
+  { rank: 'TOP 8', title: 'Startup Olympics', year: 2025, org: 'National Economics University (NEU)', type: 'comp', color: '#facc15' },
+  { rank: 'TOP 7', title: 'CodeFest', year: 2024, org: 'JSClub · FPT University', type: 'comp', color: '#22d3ee' },
+  { rank: '6.0', title: 'IELTS', year: 2023, org: 'English proficiency certificate', type: 'cert', color: '#e879f9' },
+]
+
+const TYPES = {
+  comp: { label: 'COMPETITION', color: '#10b981', Icon: Trophy },
+  cert: { label: 'CERTIFICATE', color: '#06b6d4', Icon: BadgeCheck },
+  award: { label: 'ACADEMIC', color: '#fbbf24', Icon: Medal },
 }
 
-// Group achievements by year
-const GROUPED_ACHIEVEMENTS = ACHIEVEMENTS.reduce((acc, curr) => {
-  if (!acc[curr.year]) acc[curr.year] = [];
-  acc[curr.year].push(curr);
-  return acc;
-}, {});
+const FILTERS = [
+  { id: 'all', label: 'ALL' },
+  { id: 'comp', label: 'COMPETITION' },
+  { id: 'cert', label: 'CERTIFICATE' },
+  { id: 'award', label: 'ACADEMIC' },
+]
 
-const YEARS = Object.keys(GROUPED_ACHIEVEMENTS).sort((a, b) => b - a);
+// Chronicle columns: old → new, with the quiet years collapsed into one gap marker
+const YEARS = [...new Set(ACHIEVEMENTS.map((a) => a.year))].sort((a, b) => a - b)
+const COLUMNS = YEARS.flatMap((y, i) => {
+  const prev = YEARS[i - 1]
+  return prev && y - prev > 1 ? [{ gap: `${prev + 1}–${y - 1}` }, { year: y }] : [{ year: y }]
+})
 
-function AchievementCard({ item, index }) {
-  const style = TYPE_STYLES[item.type]
-  const ref = useRef(null)
-  const inView = useInView(ref, { once: true, margin: '-40px' })
-
+/* ---------------- Hall of Fame ---------------- */
+function FameCard({ f, i, manga }) {
+  const Icon = TYPES[f.type].Icon
   return (
     <motion.div
-      ref={ref}
-      initial={{ opacity: 0, x: 40, skewX: -10 }}
-      animate={inView ? { opacity: 1, x: 0, skewX: 0 } : {}}
-      transition={{ delay: index * 0.1, type: 'spring', stiffness: 160, damping: 18 }}
-      className="relative mb-4 group last:mb-0"
+      initial={{ opacity: 0, y: 40, rotateX: -30 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ delay: i * 0.15, type: 'spring', stiffness: 120, damping: 14 }}
+      className={i === 0 ? 'md:-translate-y-4' : ''}
     >
-      {/* Decorative Border Glow on Hover */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-transparent via-cyan-500/0 to-transparent group-hover:via-fuchsia-500/30 blur transition-all duration-500" />
-
-      {/* "Unlocked" toast that pops once in view */}
-      {inView && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.6, y: 6 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1], y: [6, 0, 0, -6] }}
-          transition={{ duration: 2.2, delay: 0.3 + index * 0.1, times: [0, 0.15, 0.8, 1] }}
-          className="absolute -top-3 right-3 z-40 flex items-center gap-1 px-2 py-0.5 text-[8px] font-mono font-black tracking-widest bg-yellow-300 text-[#020617] shadow-[0_0_14px_#facc15] pointer-events-none"
-        >
-          <Trophy className="w-2.5 h-2.5" /> UNLOCKED
-        </motion.div>
-      )}
-
-      <TiltCard color={style.color} max={6} className="shine bg-[#0a1120]/60 border border-slate-800 group-hover:border-cyan-500/40 p-4 backdrop-blur-md transition-colors duration-300">
-        <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: style.color, boxShadow: `0 0 10px ${style.color}` }} />
-        <div className="flex items-center gap-3 mb-2">
-          <span className="text-[8px] font-mono font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-sm border"
-            style={{ color: style.color, borderColor: style.color + '40', background: style.color + '10' }}>
-            {style.label}
-          </span>
-          <span className="text-[8px] font-mono text-slate-500 tracking-widest uppercase">#{item.tag}</span>
+      <TiltCard color={f.color} max={12} className="fame-card manga-panel shine relative h-full overflow-hidden p-[2px] rounded-sm">
+        {/* animated conic border */}
+        <div className="fame-border absolute inset-[-60%] pointer-events-none" style={{ background: `conic-gradient(from 0deg, transparent 0 70%, ${f.color} 85%, transparent 100%)` }} />
+        <div className="relative h-full bg-[#050e1a] px-6 pt-6 pb-5 flex flex-col items-center text-center">
+          {manga && <span className="hanko absolute top-3 right-3 rotate-[-12deg]">達成</span>}
+          <div className="relative mb-3">
+            {manga ? (
+              <Starburst className="w-40 h-28" points={16} strokeWidth={2.5} fill={['#ffd400', '#7dd3fc', '#fda4af'][i]}>
+                <span className="font-manga text-5xl text-[#111]">{f.rank}</span>
+              </Starburst>
+            ) : (
+              <div className="font-cyber font-black text-6xl leading-none" style={{ color: f.color, textShadow: `0 0 28px ${f.color}` }}>
+                {f.rank}
+              </div>
+            )}
+          </div>
+          <Icon className="w-5 h-5 mb-2" style={{ color: f.color }} />
+          <div className="font-cyber font-black text-xl tracking-wider text-white uppercase">{f.title}</div>
+          <div className="text-[11px] font-mono text-slate-400 mt-1">{f.org}</div>
+          <div className="mt-4 pt-3 w-full border-t border-white/10 flex justify-between text-[9px] font-mono tracking-[0.25em]">
+            <span style={{ color: TYPES[f.type].color }}>{TYPES[f.type].label}</span>
+            <span className="text-slate-500">{f.year}</span>
+          </div>
         </div>
-
-        <h4 className="text-white font-cyber text-[13px] sm:text-[15px] tracking-wide group-hover:text-cyan-300 transition-all leading-tight uppercase font-black">
-          <ScrambleText text={item.name} duration={700} />
-        </h4>
       </TiltCard>
     </motion.div>
   )
 }
 
-function YearBlock({ year, items, isFirst }) {
-  const ref = useRef(null)
-  const inView = useInView(ref, { once: true, margin: '-50px' })
-
+/* ---------------- Chronicle ---------------- */
+function Badge({ a, dim, delay }) {
+  const T = TYPES[a.type]
   return (
-    <div ref={ref} className="relative pl-12 sm:pl-20 mb-16 last:mb-0">
-      {/* Year Label */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={inView ? { opacity: 1, x: 0 } : {}}
-        className="absolute left-0 top-0 flex flex-col items-center"
-      >
-        <div className="text-2xl sm:text-3xl font-black text-white/25 select-none font-cyber" style={{ textShadow: inView ? '0 0 18px rgba(34,211,238,0.5)' : 'none' }}>
-          {year}
+    <motion.div
+      initial={{ opacity: 0, y: 20, scale: 0.8 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true }}
+      transition={{ delay, type: 'spring', stiffness: 220, damping: 16 }}
+      className={`transition-all duration-300 ${dim ? 'opacity-20 grayscale scale-95' : ''}`}
+    >
+      <div className="chron-badge manga-panel manga-sm group relative bg-[#0a1120]/80 border border-white/10 p-2.5 hover:-translate-y-1 transition-transform" style={{ borderTopColor: T.color }}>
+        <div className="flex items-center gap-1.5 mb-1">
+          <T.Icon className="w-3.5 h-3.5 shrink-0" style={{ color: T.color }} />
+          <span className="text-[8px] font-mono tracking-[0.2em]" style={{ color: T.color }}>{T.label}</span>
         </div>
-        
-        {/* Connection Node */}
-        <div className="relative mt-2">
-          <div className="w-3 h-3 bg-[#020617] border-2 border-cyan-500 rotate-45 relative z-10" />
-          <div className="absolute inset-x-0 top-1.5 h-[1px] w-12 sm:w-20 bg-gradient-to-r from-cyan-500 to-transparent -translate-x-full" />
-          {isFirst && (
-            <div className="absolute -inset-2 bg-cyan-500/20 blur-sm rounded-full animate-pulse" />
+        <div className="text-[11px] leading-snug text-slate-200 font-medium">{a.name}</div>
+      </div>
+    </motion.div>
+  )
+}
+
+function Chronicle({ filter }) {
+  const ref = useRef(null)
+  const inView = useInView(ref, { once: true, margin: '-80px' })
+  return (
+    <div className="overflow-x-auto pb-4 -mx-6 px-6">
+      <div ref={ref} className="relative min-w-[880px]">
+        <div className="flex items-end gap-3">
+          {COLUMNS.map((col) =>
+            col.gap ? (
+              <div key={col.gap} className="w-16 shrink-0" />
+            ) : (
+              <div key={col.year} className="flex-1 flex flex-col-reverse gap-2">
+                {ACHIEVEMENTS.filter((a) => a.year === col.year).map((a, k) => (
+                  <Badge key={a.name} a={a} dim={filter !== 'all' && filter !== a.type} delay={0.2 + k * 0.08} />
+                ))}
+              </div>
+            ),
           )}
         </div>
-      </motion.div>
 
-      {/* Vertical Stem Line Fragment */}
-      <div className="absolute left-[5.5px] top-4 bottom-[-64px] w-[1px] bg-gradient-to-b from-cyan-500 via-cyan-500/20 to-transparent opacity-20" />
-
-      {/* Cards List */}
-      <div className="space-y-4">
-        {items.map((item, i) => (
-          <AchievementCard key={i} item={item} index={i} />
-        ))}
+        {/* rail */}
+        <div className="relative mt-5 h-[3px] bg-white/10 chron-rail">
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={inView ? { scaleX: 1 } : {}}
+            transition={{ duration: 1.6, ease: 'easeInOut' }}
+            style={{ originX: 0 }}
+            className="chron-fill absolute inset-0 bg-gradient-to-r from-yellow-300 via-fuchsia-500 to-cyan-400 shadow-[0_0_12px_#e879f9]"
+          />
+          <span className="absolute -right-1 top-1/2 -translate-y-1/2 border-y-[7px] border-y-transparent border-l-[12px] border-l-cyan-400 chron-arrow" />
+        </div>
+        <div className="flex gap-3 mt-3">
+          {COLUMNS.map((col) =>
+            col.gap ? (
+              <div key={col.gap} className="w-16 shrink-0 text-center text-[9px] font-mono text-slate-600 tracking-widest">
+                ··· {col.gap}
+              </div>
+            ) : (
+              <div key={col.year} className="flex-1 text-center">
+                <span className="chron-year inline-block font-cyber font-black text-2xl text-white/80">{col.year}</span>
+                <div className="text-[9px] font-mono text-slate-500">
+                  {ACHIEVEMENTS.filter((a) => a.year === col.year).length} unlocked
+                </div>
+              </div>
+            ),
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
-const STATS = [
-  { label: 'UNLOCKED', to: ACHIEVEMENTS.length, color: '#facc15' },
-  { label: 'COMPETITIONS', to: ACHIEVEMENTS.filter((a) => a.type === 'comp').length, color: '#10b981' },
-  { label: 'YEARS_ACTIVE', to: Number(YEARS[0]) - Number(YEARS[YEARS.length - 1]), color: '#e879f9' },
-]
-
 export default function AchievementsSection() {
-  const timelineRef = useRef(null)
-  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ['start 70%', 'end 60%'] })
-  const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 25 })
+  const [filter, setFilter] = useState('all')
+  const manga = useManga()
+  const comps = ACHIEVEMENTS.filter((a) => a.type === 'comp').length
 
   return (
     <SectionWrapper id="achievements" title="UNLOCKED ARCHIVES" subtitle="milestones">
-      <div className="max-w-4xl mx-auto relative px-4 md:px-0">
-        
-        {/* Terminal Dashboard Header */}
-        <div className="max-w-4xl mx-auto mb-16 relative bg-[#020617]/95 border border-cyan-500/20 p-6 shadow-[0_0_40px_rgba(0,0,0,0.8)]"
-             style={{ clipPath: 'polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px)' }}>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10">
-            <div className="flex items-center gap-3">
-              <Database className="w-4 h-4 text-cyan-400 drop-shadow-[0_0_5px_currentColor] animate-pulse" />
-              <div className="flex flex-col">
-                <span className="text-white text-[10px] font-black uppercase tracking-[0.4em] font-cyber">
-                  CHRONOLOGY_SYSTEM
-                </span>
-                <span className="text-cyan-500/50 text-[8px] font-mono uppercase tracking-[0.2em]">
-                  UPLINK_STATUS: SECURE // DESCENDING_REFS
-                </span>
-              </div>
+      <div className="max-w-6xl mx-auto">
+        {/* Hall of Fame */}
+        <div className="flex items-center gap-4 mb-8">
+          <span className="font-cyber font-black text-sm tracking-[0.3em] text-yellow-300 whitespace-nowrap">★ HALL OF FAME</span>
+          <span className="flex-1 h-px bg-gradient-to-r from-yellow-300/60 to-transparent" />
+        </div>
+        <div className="grid md:grid-cols-3 gap-6 mb-20 [perspective:1000px]">
+          {FEATURED.map((f, i) => (
+            <FameCard key={f.title} f={f} i={i} manga={manga} />
+          ))}
+        </div>
+
+        {/* Chronicle header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <div className="font-cyber font-black text-sm tracking-[0.3em] text-cyan-300 mb-2">⟶ CHRONICLE</div>
+            <div className="flex gap-6 font-mono text-[10px] tracking-[0.2em] text-slate-500">
+              <span>
+                <b className="text-white text-lg font-cyber"><CountUp to={ACHIEVEMENTS.length} /></b> UNLOCKED
+              </span>
+              <span>
+                <b className="text-white text-lg font-cyber"><CountUp to={comps} /></b> COMPETITIONS
+              </span>
+              <span>
+                <b className="text-white text-lg font-cyber">{YEARS[0]}–{YEARS[YEARS.length - 1]}</b>
+              </span>
             </div>
-            
-            <div className="flex items-center gap-4 text-[9px] font-mono tracking-[0.2em] text-cyan-400/50">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-green-500 animate-pulse" />
-                SYNC_ONLINE
-              </div>
-              <div className="w-px h-6 bg-slate-800 mx-2 hidden sm:block" />
-              <div className="hidden sm:block">REF: ARCH.V3.0</div>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((f) => {
+              const on = filter === f.id
+              const n = f.id === 'all' ? ACHIEVEMENTS.length : ACHIEVEMENTS.filter((a) => a.type === f.id).length
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={`manga-tab ${on ? 'is-active' : ''} relative px-3 py-1.5 text-[9px] font-mono font-bold tracking-[0.2em] ${on ? 'text-white' : 'text-slate-400 hover:text-cyan-300'}`}
+                >
+                  <div className={`absolute inset-0 border ${on ? 'border-cyan-400 bg-cyan-500/15' : 'border-white/10 bg-[#020617]'}`} />
+                  <span className="relative">
+                    {f.label} <span className="text-fuchsia-400">{n}</span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 mb-14">
-          {STATS.map((st) => (
-            <TiltCard key={st.label} color={st.color} max={12} className="shine text-center bg-[#020617]/80 border py-4" style={{ borderColor: st.color + '40' }}>
-              <div className="font-cyber font-black text-3xl sm:text-4xl" style={{ color: st.color, textShadow: `0 0 16px ${st.color}` }}>
-                <CountUp to={st.to} />
-              </div>
-              <div className="text-[8px] sm:text-[9px] font-mono tracking-[0.3em] text-slate-500 mt-1">{st.label}</div>
-            </TiltCard>
-          ))}
-        </div>
-
-        {/* Timeline Container */}
-        <div className="relative" ref={timelineRef}>
-          {/* Neon spine that fills while scrolling */}
-          <div className="absolute left-[5.5px] top-12 bottom-0 w-[2px] bg-cyan-500/10" />
-          <motion.div
-            style={{ scaleY: fill, originY: 0 }}
-            className="absolute left-[5.5px] top-12 bottom-0 w-[2px] bg-gradient-to-b from-cyan-400 via-fuchsia-500 to-yellow-300 shadow-[0_0_12px_#e879f9]"
-          />
-          {YEARS.map((year, i) => (
-            <YearBlock 
-              key={year} 
-              year={year} 
-              items={GROUPED_ACHIEVEMENTS[year]} 
-              isFirst={i === 0}
-            />
-          ))}
-        </div>
+        <Chronicle filter={filter} />
       </div>
     </SectionWrapper>
   )
 }
-
-
-

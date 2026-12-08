@@ -41,5 +41,20 @@ export function useTheme() {
     window.addEventListener(EVENT, sync);
     return () => window.removeEventListener(EVENT, sync);
   }, []);
-  return [theme, () => setTheme(theme === "light" ? "dark" : "light")];
+  return [theme, toggleTheme];
+}
+
+export const WIPE_EVENT = "da-theme-wipe";
+
+/** Plays the page-wipe transition, swapping the theme while the screen is covered. */
+export function toggleTheme() {
+  const next = getTheme() === "light" ? "dark" : "light";
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setTheme(next);
+  window.dispatchEvent(new CustomEvent(WIPE_EVENT, { detail: next }));
+  setTimeout(() => setTheme(next), 420);
+}
+
+/** Light theme = manga edition. */
+export function useManga() {
+  return useTheme()[0] === "light";
 }

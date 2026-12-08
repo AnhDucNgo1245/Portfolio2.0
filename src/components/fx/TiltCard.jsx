@@ -40,7 +40,7 @@ export default function TiltCard({ children, className = "", style, max = 10, co
       {glare && (
         <motion.div
           aria-hidden
-          className="absolute inset-0 pointer-events-none z-30 transition-opacity duration-300"
+          className="tilt-glare absolute inset-0 pointer-events-none z-30 transition-opacity duration-300"
           style={{ background: bg, opacity: hover ? 1 : 0 }}
         />
       )}

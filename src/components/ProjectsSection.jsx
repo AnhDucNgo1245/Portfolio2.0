@@ -1,314 +1,282 @@
-import { useRef, useState } from 'react'
-import { motion, useInView, AnimatePresence } from 'framer-motion'
-import { ExternalLink, Github, Gamepad2, Globe, Briefcase, Smile, Package } from 'lucide-react'
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
+import { motion, AnimatePresence, useInView } from 'framer-motion'
+import { ChevronLeft, ChevronRight, Monitor, Smartphone, Gamepad2, Crown } from 'lucide-react'
+import { PROJECTS, PROJECT_FILTERS, SELECT_PROJECT_EVENT, hasLive, hasCode } from '../data/projects'
 import SectionWrapper from './SectionWrapper'
 import ScrambleText from './fx/ScrambleText'
+import TiltCard from './fx/TiltCard'
+import { useManga } from './fx/theme'
+import { Starburst, SpeedLines } from './manga/MangaFx'
+import ProjectPreview from './projects/ProjectPreview'
 
-const PROJECTS = [
-  {
-    period: '2025',
-    name: 'LoveAlarm',
-    role: 'Developer',
-    desc: 'Dating mobile app – scan for partners within a 10m radius via Bluetooth Low Energy.',
-    tech: ['React Native', 'BLE', 'MongoDB'],
-    icon: Briefcase,
-    color: '#f43f5e',
-    links: []
-  },
-  {
-    period: '2025',
-    name: 'CinemaManagement',
-    role: 'Fullstack Developer',
-    desc: 'Fullstack cinema management system – create screening rooms, book tickets, checkout.',
-    tech: ['ReactJS', 'NodeJS', 'MongoDB'],
-    icon: Briefcase,
-    color: '#ec4899',
-    links: []
-  },
-  {
-    period: '2025',
-    name: 'GundamShop',
-    role: 'Fullstack Developer',
-    desc: 'E-commerce web app specializing in selling Gundam models, supporting cart and ordering features.',
-    tech: ['ReactJS', 'TailwindCSS', 'Redux', 'MongoDB'],
-    icon: Briefcase,
-    color: '#f97316',
-    links: [
-      { label: 'Website', href: 'https://ocan.ducanh.haiduong.name.vn/', icon: Globe },
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/GundamShop', icon: Github },
-    ]
-  },
-  {
-    period: '2025',
-    name: 'DatVietSteel WMS',
-    role: 'Fullstack Developer',
-    desc: 'Professional warehouse management system designed for industrial steel inventory and logistics.',
-    tech: ['ReactJS', 'NodeJS', 'Postgres', 'Supabase'],
-    icon: Package,
-    color: '#94a3b8',
-    links: [
-      { label: 'Frontend', href: 'https://github.com/AnhDucNgo1245/wms-fe', icon: Github },
-      { label: 'Backend', href: 'https://github.com/AnhDucNgo1245/warehouse-be', icon: Github },
-    ]
-  },
-  {
-    period: '2025',
-    name: 'EmotiQ',
-    role: 'Developer',
-    desc: 'AI-assisted web platform for tracking and analyzing emotional patterns in real-time.',
-    tech: ['ReactJS', 'AI Integration', 'TailwindCSS'],
-    icon: Smile,
-    color: '#fb7185',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/EmotiQ_DOLAH', icon: Github },
-    ]
-  },
-  {
-    period: '01 - 03 / 2025',
-    name: 'BeCompany',
-    role: 'Fullstack Developer',
-    desc: 'E-commerce website specializing in selling teddy bears.',
-    tech: ['Java', 'SQL Server', 'TailwindCSS'],
-    icon: Briefcase,
-    color: '#f59e0b',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/becompany', icon: Github },
-    ]
-  },
-  {
-    period: '05 - 07 / 2024',
-    name: '3Rs – Road, Rules, Racer',
-    role: 'Leader',
-    desc: 'Educational and entertaining game teaching players traffic safety rules.',
-    tech: ['Unity', 'C#', 'Aseprite'],
-    icon: Gamepad2,
-    color: '#a78bfa',
-    links: [
-      { label: 'Facebook', href: 'https://www.facebook.com/people/3Rs-Road-RulesRacer/61560319565014/', icon: Globe },
-      { label: 'Website', href: 'https://highteam.vercel.app/', icon: ExternalLink },
-    ]
-  },
-  {
-    period: '03 - 04 / 2025',
-    name: 'ToDoList',
-    role: 'Developer',
-    desc: 'Web application for managing to-do lists.',
-    tech: ['ReactJS', 'TailwindCSS'],
-    icon: Briefcase,
-    color: '#10b981',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/ToDo_List.git', icon: Github },
-    ]
-  },
-  {
-    period: '04 - 05 / 2025',
-    name: 'EventHub',
-    role: 'Developer',
-    desc: 'Web application for managing school events.',
-    tech: ['ReactJS', 'TailwindCSS'],
-    icon: Briefcase,
-    color: '#06b6d4',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/EventHub.git', icon: Github },
-    ]
-  },
-]
+const KIND_ICON = { web: Monitor, mobile: Smartphone, game: Gamepad2 }
+const pad = (n) => String(n).padStart(2, '0')
 
+function Badges({ p, small }) {
+  const cls = `proj-badge ${small ? 'text-[8px] px-1.5' : 'text-[9px] px-2'} py-px font-mono font-bold tracking-widest border`
+  return (
+    <>
+      {hasLive(p) && <span className={`${cls} is-live border-lime-400/60 text-lime-300 bg-lime-400/10`}>● LIVE</span>}
+      {hasCode(p) && <span className={`${cls} border-cyan-400/50 text-cyan-300 bg-cyan-400/10`}>{'</>'} CODE</span>}
+      {/lead/i.test(p.role) && <span className={`${cls} border-yellow-400/60 text-yellow-300 bg-yellow-400/10`}>♛ LEAD</span>}
+    </>
+  )
+}
+
+/* ---------------- Spotlight ---------------- */
+function Spotlight({ p, index, pos, total, onPrev, onNext, manga }) {
+  const KindIcon = KIND_ICON[p.kind]
+  return (
+    <div className="manga-panel spotlight relative bg-[#020617]/85 border overflow-hidden" style={{ borderColor: p.color + '70', boxShadow: `0 0 50px ${p.color}25` }}>
+      {/* top bar */}
+      <div className="relative z-10 flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: p.color + '30' }}>
+        <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.3em]">
+          <span className="text-slate-500">MISSION</span>
+          <span className="text-white font-bold text-sm">{pad(index + 1)}</span>
+          <span className="text-slate-600">/ {pad(PROJECTS.length)}</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 ml-3 text-slate-400">
+            <KindIcon className="w-3.5 h-3.5" style={{ color: p.color }} /> {p.kind.toUpperCase()}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden md:inline text-[9px] font-mono text-slate-600 tracking-widest mr-1">← → KEYS</span>
+          <button onClick={onPrev} aria-label="Previous project" className="spot-nav w-8 h-8 flex items-center justify-center border border-white/10 text-slate-300 hover:text-white hover:border-cyan-400/60 transition-colors">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-[10px] font-mono text-slate-500 w-10 text-center">{pos + 1}/{total}</span>
+          <button onClick={onNext} aria-label="Next project" className="spot-nav w-8 h-8 flex items-center justify-center border border-white/10 text-slate-300 hover:text-white hover:border-cyan-400/60 transition-colors">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={p.name}
+          initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+          animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+          exit={{ opacity: 0, clipPath: 'inset(0 0 0 100%)' }}
+          transition={{ duration: 0.4, ease: [0.7, 0, 0.3, 1] }}
+          className="relative grid lg:grid-cols-[1.15fr_1fr]"
+        >
+          {/* Preview */}
+          <div className="relative p-5 lg:border-r" style={{ borderColor: p.color + '25' }}>
+            {manga && (
+              <SpeedLines className="absolute inset-0 w-full h-full opacity-[0.12] pointer-events-none" inner={0.35} count={60} />
+            )}
+            <div className="relative aspect-[16/11]">
+              <ProjectPreview project={p} manga={manga} />
+            </div>
+            <div className="mt-2 text-[9px] font-mono tracking-[0.2em] text-slate-600">ILLUSTRATIVE PREVIEW · NOT A SCREENSHOT</div>
+          </div>
+
+          {/* Info */}
+          <div className="relative p-6 flex flex-col">
+            <div
+              aria-hidden
+              className="proj-index absolute right-2 bottom-0 font-cyber font-black text-[9rem] leading-none pointer-events-none select-none"
+              style={{ color: 'transparent', WebkitTextStroke: `1px ${p.color}30` }}
+            >
+              {pad(index + 1)}
+            </div>
+            {manga && (
+              <motion.div
+                initial={{ scale: 0, rotate: -60 }}
+                animate={{ scale: 1, rotate: 12 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 11, delay: 0.2 }}
+                className="absolute -top-2 right-3 w-20 h-20 z-20 pointer-events-none"
+              >
+                <Starburst strokeWidth={3} className="w-full h-full">
+                  <span className="font-manga text-lg text-[#111]">{hasLive(p) ? 'LIVE!' : 'NEW!'}</span>
+                </Starburst>
+              </motion.div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="text-[10px] font-mono tracking-widest text-slate-500">{p.period}</span>
+              <Badges p={p} />
+            </div>
+            <h3 className="font-cyber font-black text-3xl xl:text-4xl text-white uppercase tracking-wide leading-tight mb-1" style={{ textShadow: `0 0 18px ${p.color}60` }}>
+              <ScrambleText text={p.name} trigger="mount" duration={600} />
+            </h3>
+            <div className="text-[11px] font-mono tracking-[0.25em] mb-5 flex items-center gap-2" style={{ color: p.color }}>
+              {/lead/i.test(p.role) && <Crown className="w-3.5 h-3.5" />}
+              {p.role.toUpperCase()}
+            </div>
+
+            <p className="manga-bubble-box text-slate-300 text-sm leading-relaxed mb-6 font-mono">
+              <span style={{ color: p.color }}>&gt; </span>
+              {p.desc}
+            </p>
+
+            <div className="text-[9px] font-mono text-slate-500 uppercase tracking-[0.25em] mb-2">Built with</div>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {p.tech.map((t, i) => (
+                <motion.span
+                  key={t}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.25 + i * 0.06 }}
+                  className="manga-chip text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1.5 border"
+                  style={{ color: p.color, borderColor: p.color + '50', background: p.color + '12' }}
+                >
+                  {t}
+                </motion.span>
+              ))}
+            </div>
+
+            <div className="mt-auto flex flex-wrap gap-3 relative z-10">
+              {p.links.length ? (
+                p.links.map((l) => (
+                  <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="btn-cyber !px-4 !py-2 !text-[10px] flex items-center gap-2" style={{ color: p.color, borderColor: p.color + '60' }}>
+                    <l.icon className="w-4 h-4" /> {l.label}
+                  </a>
+                ))
+              ) : (
+                <span className="text-[10px] font-mono text-slate-500 border border-dashed border-white/10 px-3 py-2">NO PUBLIC LINK YET</span>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/* ---------------- Tile ---------------- */
+const Tile = forwardRef(function Tile({ p, index, active, onClick }, ref) {
+  const KindIcon = KIND_ICON[p.kind]
+  return (
+    <motion.button
+      ref={ref}
+      layout
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.85 }}
+      transition={{ duration: 0.25 }}
+      onClick={onClick}
+      className="text-left"
+    >
+      <TiltCard
+        color={p.color}
+        max={10}
+        className={`manga-panel manga-sm ${active ? 'is-active' : ''} shine group h-full bg-[#050e1a]/90 border p-4 overflow-hidden transition-colors`}
+        style={{ borderColor: active ? p.color : 'rgba(255,255,255,0.06)' }}
+      >
+        <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: p.color, boxShadow: active ? `0 0 14px ${p.color}` : 'none' }} />
+        <div
+          aria-hidden
+          className="proj-index absolute -right-1 -bottom-4 font-cyber font-black text-6xl leading-none pointer-events-none"
+          style={{ color: 'transparent', WebkitTextStroke: `1px ${p.color}${active ? '70' : '30'}` }}
+        >
+          {pad(index + 1)}
+        </div>
+        <div className="flex items-center justify-between mb-3">
+          <KindIcon className="w-4 h-4" style={{ color: p.color }} />
+          <span className="text-[9px] font-mono text-slate-600">{p.period}</span>
+        </div>
+        <div className="font-cyber font-black text-[13px] tracking-wide uppercase text-white leading-tight mb-1 pr-6">{p.name}</div>
+        <div className="text-[9px] font-mono text-slate-500 truncate mb-3">{p.tech.slice(0, 3).join(' · ')}</div>
+        <div className="flex flex-wrap gap-1">
+          <Badges p={p} small />
+        </div>
+        {active && (
+          <motion.div layoutId="tile-active" className="absolute inset-0 border-2 pointer-events-none" style={{ borderColor: p.color }} />
+        )}
+      </TiltCard>
+    </motion.button>
+  )
+})
 
 export default function ProjectsSection() {
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const activeProj = PROJECTS[selectedIndex]
-  const Icon = activeProj.icon
+  const [filter, setFilter] = useState('all')
+  const manga = useManga()
+  const rootRef = useRef(null)
+  const inView = useInView(rootRef, { amount: 0.3 })
+
+  const visible = useMemo(() => {
+    const f = PROJECT_FILTERS.find((x) => x.id === filter)
+    return PROJECTS.map((p, i) => ({ p, i })).filter(({ p }) => f.test(p))
+  }, [filter])
+
+  // keep the selection inside the current filter
+  useEffect(() => {
+    if (!visible.some((v) => v.i === selectedIndex)) setSelectedIndex(visible[0]?.i ?? 0)
+  }, [visible, selectedIndex])
+
+  const pos = Math.max(0, visible.findIndex((v) => v.i === selectedIndex))
+  const go = (d) => setSelectedIndex(visible[(pos + d + visible.length) % visible.length].i)
+
+  // ← → keyboard navigation while the section is on screen
+  useEffect(() => {
+    if (!inView) return
+    const onKey = (e) => {
+      if (e.target.closest?.('input, textarea')) return
+      if (e.key === 'ArrowRight') go(1)
+      if (e.key === 'ArrowLeft') go(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  // Skills section can deep-link into a project
+  useEffect(() => {
+    const onSelect = (e) => {
+      const i = PROJECTS.findIndex((p) => p.name === e.detail)
+      if (i >= 0) {
+        setFilter('all')
+        setSelectedIndex(i)
+      }
+    }
+    window.addEventListener(SELECT_PROJECT_EVENT, onSelect)
+    return () => window.removeEventListener(SELECT_PROJECT_EVENT, onSelect)
+  }, [])
+
+  const active = PROJECTS[selectedIndex]
 
   return (
     <SectionWrapper id="projects" title="MY PROJECTS" subtitle="combat_logs">
-      <div className="relative mt-8 grid md:grid-cols-12 gap-8 items-start max-w-6xl mx-auto">
-        
-        {/* Left Side: Mission File Selector (Col 1-4) */}
-        <div className="md:col-span-4 flex flex-col gap-3">
-          <div className="text-cyan-400 font-mono text-[10px] tracking-[0.3em] uppercase mb-4 flex items-center gap-2">
-            <div className="w-2 h-2 bg-cyan-400 animate-pulse" /> TARGET_ASSETS
-          </div>
-          
-          <div className="flex flex-col gap-2 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-            {PROJECTS.map((project, i) => {
-              const isActive = i === selectedIndex;
-              const ProjIcon = project.icon;
-              return (
-                <button
-                  key={project.name}
-                  onClick={() => setSelectedIndex(i)}
-                  className={`group relative flex items-center gap-4 p-4 transition-all duration-300 text-left w-full border
-                    ${isActive ? 'text-white border-cyan-400 bg-cyan-500/10 shadow-[0_0_20px_rgba(6,182,212,0.1)]' : 'text-slate-500 border-white/5 bg-[#050e1a] hover:border-white/10 hover:bg-[#0a1526]'}
-                  `}
-                  style={{ 
-                    clipPath: 'polygon(10px 0, 100% 0, 100% 65%, calc(100% - 10px) 100%, 0 100%, 0 35%)',
-                  }}
-                >
-                  {/* Active Indicator Glimmer */}
-                  {isActive && (
-                    <motion.div 
-                      layoutId="projActiveGlow"
-                      className="absolute inset-0 bg-gradient-to-r from-cyan-400/5 to-transparent pointer-events-none" 
-                    />
-                  )}
-                  
-                  <div className="p-2 border bg-slate-900/80 flex-shrink-0" style={{ borderColor: isActive ? project.color : '#1e293b' }}>
-                    <ProjIcon className={`w-4 h-4 transition-colors ${isActive ? 'drop-shadow-[0_0_8px_currentColor]' : ''}`} style={{ color: isActive ? project.color : '#475569' }} />
-                  </div>
-                  
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[8px] font-mono tracking-[0.3em] uppercase truncate mb-1" style={{ color: isActive ? project.color : '#475569' }}>
-                      TASK_{i+1}: {project.role}
-                    </div>
-                    <ScrambleText
-                      as="div"
-                      text={project.name}
-                      trigger="hover"
-                      duration={450}
-                      className={`font-black font-cyber tracking-wider text-[11px] truncate uppercase transition-colors ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-cyan-300'}`}
-                    />
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Right Side: Holographic Viewport (Col 5-12) */}
-        <div className="md:col-span-8 relative">
-          <div className="text-cyan-400 font-mono text-[10px] tracking-[0.3em] uppercase mb-4 flex items-center gap-2">
-            <div className="w-2 h-2 rotate-45 border border-cyan-400" /> DECRYPTED_DATA
-          </div>
-
-          <div className="relative min-h-[420px]">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={selectedIndex}
-                initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)', x: 14 }}
-                animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)', x: 0 }}
-                exit={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', x: -14 }}
-                transition={{ duration: 0.35, ease: [0.7, 0, 0.3, 1] }}
-                className="absolute inset-x-0 bg-[#020617]/85 p-8 border backdrop-blur-sm overflow-hidden"
-                style={{ borderColor: activeProj.color + '60', boxShadow: `0 0 40px ${activeProj.color}25, 0 0 30px rgba(0,0,0,0.8)` }}
+      <div ref={rootRef} className="max-w-6xl mx-auto">
+        {/* Filters */}
+        <div className="flex flex-wrap justify-center gap-2 mb-8">
+          {PROJECT_FILTERS.map((f) => {
+            const n = PROJECTS.filter(f.test).length
+            const on = filter === f.id
+            return (
+              <button
+                key={f.id}
+                onClick={() => setFilter(f.id)}
+                className={`manga-tab ${on ? 'is-active' : ''} relative px-4 py-2 text-[10px] font-mono font-bold tracking-[0.2em] transition-colors ${on ? 'text-white' : 'text-slate-400 hover:text-cyan-300'}`}
               >
-                {/* Loading bar */}
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 0.7, ease: 'easeOut' }}
-                  className="absolute top-0 left-0 right-0 h-[3px] origin-left"
-                  style={{ background: `linear-gradient(90deg, ${activeProj.color}, #e879f9, #facc15)`, boxShadow: `0 0 12px ${activeProj.color}` }}
-                />
-                {/* Color flash on switch */}
-                <motion.div
-                  initial={{ opacity: 0.35 }}
-                  animate={{ opacity: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="absolute inset-0 pointer-events-none"
-                  style={{ background: activeProj.color }}
-                />
-                {/* Giant index number */}
-                <div
-                  className="absolute -right-2 -bottom-10 font-cyber font-black text-[11rem] leading-none pointer-events-none select-none"
-                  style={{ color: 'transparent', WebkitTextStroke: `1px ${activeProj.color}30` }}
-                >
-                  {String(selectedIndex + 1).padStart(2, '0')}
-                </div>
-                {/* Holographic Scanline Overlay */}
-                <div className="dark-only absolute inset-0 pointer-events-none opacity-20">
-                  <div className="w-full h-full bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.8)_50%)] bg-[size:100%_4px]" />
-                  <motion.div 
-                    animate={{ y: ["-100%", "200%"] }}
-                    transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
-                    className="w-full h-1/3 opacity-30"
-                    style={{ background: `linear-gradient(to bottom, transparent, ${activeProj.color}, transparent)` }}
-                  />
-                </div>
-
-                {/* Corner Target Brackets */}
-                <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2" style={{ borderColor: activeProj.color }} />
-                <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2" style={{ borderColor: activeProj.color }} />
-                <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2" style={{ borderColor: activeProj.color }} />
-                <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2" style={{ borderColor: activeProj.color }} />
-
-                <div className="relative z-10 flex flex-col h-full">
-                  
-                  {/* Header Row */}
-                  <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-8 gap-6 border-b pb-6" style={{ borderColor: activeProj.color + '20' }}>
-                    <div className="flex items-center gap-4 min-w-0 w-full">
-                      <div className="p-3 border animate-pulse shrink-0" style={{ background: activeProj.color + '15', borderColor: activeProj.color + '50' }}>
-                        <Icon className="w-8 h-8 drop-shadow-[0_0_12px_currentColor]" style={{ color: activeProj.color }} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest flex items-center gap-2 mb-1">
-                          <div className="w-1.5 h-1.5 rounded-full animate-ping" style={{ backgroundColor: activeProj.color }} />
-                          {activeProj.period}
-                        </div>
-                        <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white uppercase tracking-wider font-cyber truncate" style={{ textShadow: `0 0 15px ${activeProj.color}50` }}>
-                          <span className="opacity-20 text-xs font-mono mr-2">LOG:</span>
-                          <ScrambleText text={activeProj.name} trigger="mount" duration={600} />
-                        </h3>
-                      </div>
-                    </div>
-                    
-                    <div className="text-left lg:text-right shrink-0 hidden sm:block pt-2 lg:pt-0">
-                      <div className="text-[10px] font-mono tracking-widest uppercase mb-1" style={{ color: activeProj.color }}>SYS_ROLE</div>
-                      <div className="font-bold text-slate-300 uppercase tracking-widest text-[11px] lg:text-sm">
-                        {activeProj.role}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Body Content */}
-                  <div className="flex-1">
-                    <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-8 font-mono">
-                      <span style={{ color: activeProj.color }}>&gt; </span>
-                      <ScrambleText text={activeProj.desc} trigger="mount" duration={900} delay={150} />
-                    </p>
-                    
-                    <div className="mb-8">
-                      <div className="text-[9px] font-mono text-slate-500 uppercase tracking-[0.2em] mb-3">CONSTRUCTED_WITH</div>
-                      <div className="flex flex-wrap gap-2">
-                        {activeProj.tech.map((t, ti) => (
-                          <motion.span
-                            key={t}
-                            initial={{ opacity: 0, y: 10, scale: 0.8 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ delay: 0.3 + ti * 0.07 }}
-                            whileHover={{ y: -3, boxShadow: `0 0 14px ${activeProj.color}` }} className="text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1.5 border shadow-[inset_0_0_8px_rgba(255,255,255,0.05)]"
-                            style={{ color: activeProj.color, borderColor: activeProj.color + '40', background: activeProj.color + '10' }}>
-                            {t}
-                          </motion.span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Footer Actions */}
-                  {activeProj.links.length > 0 && (
-                    <div className="mt-auto pt-6 border-t flex flex-wrap gap-4" style={{ borderColor: activeProj.color + '20' }}>
-                      {activeProj.links.map(link => (
-                        <a
-                          key={link.label}
-                          href={link.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-cyber !px-4 !py-2 !text-[10px]"
-                          style={{ color: activeProj.color, borderColor: activeProj.color + '50' }}
-                        >
-                          <link.icon className="w-4 h-4" /> BIND_{link.label}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
+                <div className={`absolute inset-0 border ${on ? 'border-cyan-400 bg-cyan-500/15' : 'border-white/10 bg-[#020617]'}`} />
+                <span className="relative">
+                  {f.label} <span className="text-fuchsia-400">{n}</span>
+                </span>
+                {on && <motion.div layoutId="proj-filter" className="absolute -bottom-px left-0 right-0 h-[2px] bg-fuchsia-400 shadow-[0_0_10px_#e879f9]" />}
+              </button>
+            )
+          })}
         </div>
 
+        <Spotlight
+          p={active}
+          index={selectedIndex}
+          pos={pos}
+          total={visible.length}
+          onPrev={() => go(-1)}
+          onNext={() => go(1)}
+          manga={manga}
+        />
+
+        {/* Mission tiles */}
+        <motion.div layout className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 [overflow-anchor:none]">
+          <AnimatePresence mode="popLayout">
+            {visible.map(({ p, i }) => (
+              <Tile key={p.name} p={p} index={i} active={i === selectedIndex} onClick={() => setSelectedIndex(i)} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
       </div>
     </SectionWrapper>
   )
