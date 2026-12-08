@@ -8,6 +8,7 @@ import TiltCard from './fx/TiltCard'
 import { useManga } from './fx/theme'
 import { Starburst, SpeedLines } from './manga/MangaFx'
 import ProjectPreview from './projects/ProjectPreview'
+import { AllIcon, LaptopIcon, PhoneIcon, GamepadIcon, LiveIcon, CodeIcon } from './projects/FilterIcons'
 
 const KIND_ICON = { web: Monitor, mobile: Smartphone, game: Gamepad2 }
 const pad = (n) => String(n).padStart(2, '0')
@@ -20,6 +21,76 @@ function Badges({ p, small }) {
       {hasCode(p) && <span className={`${cls} border-cyan-400/50 text-cyan-300 bg-cyan-400/10`}>{'</>'} CODE</span>}
       {/lead/i.test(p.role) && <span className={`${cls} border-yellow-400/60 text-yellow-300 bg-yellow-400/10`}>♛ LEAD</span>}
     </>
+  )
+}
+
+/* ---------------- Filter bar: device cards ---------------- */
+const FILTER_META = {
+  all: { Icon: AllIcon, color: '#e2e8f0', hint: 'Everything', group: 'type' },
+  web: { Icon: LaptopIcon, color: '#22d3ee', hint: 'Sites & web apps', group: 'type' },
+  mobile: { Icon: PhoneIcon, color: '#f472b6', hint: 'Phone apps', group: 'type' },
+  game: { Icon: GamepadIcon, color: '#a78bfa', hint: 'Playable games', group: 'type' },
+  live: { Icon: LiveIcon, color: '#a3e635', hint: 'Try it online', group: 'extra' },
+  code: { Icon: CodeIcon, color: '#facc15', hint: 'Source on GitHub', group: 'extra' },
+}
+
+function FilterCard({ f, on, onClick }) {
+  const m = FILTER_META[f.id]
+  const n = PROJECTS.filter(f.test).length
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.95 }}
+      aria-pressed={on}
+      className={`filter-card manga-panel manga-sm ${on ? 'is-active' : ''} group relative w-full h-full flex flex-col items-center text-center px-2 pt-4 pb-3 border transition-colors ${
+        on ? 'bg-[#0a1a2e]' : 'bg-[#050e1a]/80 border-white/10 hover:border-white/25'
+      }`}
+      style={on ? { borderColor: m.color, boxShadow: `0 0 28px ${m.color}40, inset 0 0 20px ${m.color}18` } : undefined}
+    >
+      <span
+        className="filter-count absolute top-1.5 right-1.5 min-w-5 h-5 px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center"
+        style={on ? { background: m.color, color: '#020617' } : { background: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}
+      >
+        {n}
+      </span>
+      <span className="filter-icon w-11 h-11 mb-2 transition-transform group-hover:scale-110" style={{ color: on ? m.color : '#64748b' }}>
+        <m.Icon active={on} />
+      </span>
+      <span className={`font-cyber font-black text-[11px] tracking-[0.15em] ${on ? 'text-white' : 'text-slate-300'}`}>{f.label}</span>
+      <span className="filter-hint text-[9px] font-mono text-slate-500 mt-0.5 leading-tight">{m.hint}</span>
+      {on && (
+        <motion.span layoutId="filter-on" className="absolute -bottom-px left-3 right-3 h-[3px]" style={{ background: m.color, boxShadow: `0 0 12px ${m.color}` }} />
+      )}
+    </motion.button>
+  )
+}
+
+function FilterBar({ filter, setFilter }) {
+  const group = (g) => PROJECT_FILTERS.filter((f) => FILTER_META[f.id].group === g)
+  return (
+    <div className="flex flex-col md:flex-row md:items-stretch justify-center gap-3 md:gap-6 mb-10">
+      <div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {group('type').map((f) => (
+            <div key={f.id} className="w-full sm:w-[118px]">
+              <FilterCard f={f} on={filter === f.id} onClick={() => setFilter(f.id)} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="hidden md:block w-px self-stretch bg-gradient-to-b from-transparent via-white/15 to-transparent filter-divider" />
+      <div>
+        <div className="grid grid-cols-2 gap-3">
+          {group('extra').map((f) => (
+            <div key={f.id} className="w-full sm:w-[118px]">
+              <FilterCard f={f} on={filter === f.id} onClick={() => setFilter(f.id)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -238,26 +309,7 @@ export default function ProjectsSection() {
   return (
     <SectionWrapper id="projects" title="MY PROJECTS" subtitle="combat_logs">
       <div ref={rootRef} className="max-w-6xl mx-auto">
-        {/* Filters */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
-          {PROJECT_FILTERS.map((f) => {
-            const n = PROJECTS.filter(f.test).length
-            const on = filter === f.id
-            return (
-              <button
-                key={f.id}
-                onClick={() => setFilter(f.id)}
-                className={`manga-tab ${on ? 'is-active' : ''} relative px-4 py-2 text-[10px] font-mono font-bold tracking-[0.2em] transition-colors ${on ? 'text-white' : 'text-slate-400 hover:text-cyan-300'}`}
-              >
-                <div className={`absolute inset-0 border ${on ? 'border-cyan-400 bg-cyan-500/15' : 'border-white/10 bg-[#020617]'}`} />
-                <span className="relative">
-                  {f.label} <span className="text-fuchsia-400">{n}</span>
-                </span>
-                {on && <motion.div layoutId="proj-filter" className="absolute -bottom-px left-0 right-0 h-[2px] bg-fuchsia-400 shadow-[0_0_10px_#e879f9]" />}
-              </button>
-            )
-          })}
-        </div>
+        <FilterBar filter={filter} setFilter={setFilter} />
 
         <Spotlight
           p={active}

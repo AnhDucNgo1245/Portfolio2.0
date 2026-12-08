@@ -401,7 +401,7 @@ h1, h2, h3, h4, .font-cyber {
 @keyframes shine-sweep { to { left: 130%; } }
 
 /* RGB-split image glitch on hover */
-.holo-img { position: relative; }
+
 .holo-img .holo-layer {
   position: absolute;
   inset: 0;
@@ -841,3 +841,11 @@ html.theme-light .chron-rail { background: #fff !important; border: 2px solid #1
 html.theme-light .chron-fill { background: repeating-linear-gradient(45deg, #111 0 6px, #ffd400 6px 12px) !important; }
 html.theme-light .chron-arrow { border-left-color: #111 !important; }
 html.theme-light .chron-year { color: #111 !important; -webkit-text-stroke: 0; font-size: 1.9rem; }
+
+/* ---- Project filter device cards (manga) ---- */
+html.theme-light .filter-icon { color: #111 !important; }
+html.theme-light .filter-card.is-active .filter-icon { color: #e60012 !important; }
+html.theme-light .filter-count { background: #111 !important; color: #fff !important; }
+html.theme-light .filter-card.is-active .filter-count { background: #e60012 !important; }
+html.theme-light .filter-card .font-cyber { font-size: 15px !important; }
+html.theme-light .filter-divider { background: #111 !important; width: 3px; }

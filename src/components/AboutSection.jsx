@@ -13,7 +13,12 @@ const STATS = [
   { to: 10, suffix: "", label: "AWARDS", color: "#facc15" },
   { to: 6, suffix: ".0", label: "IELTS", color: "#a3e635" },
 ];
-import avatarImg from "../assets/avt abt me.png";
+import avatarImg from "../assets/avt new.jpg";
+
+// "avt new.jpg" is a full-body 960×1280 shot. Crop a head-and-shoulders
+// square (400px, top-left at 300,140) centred on the face.
+const AVATAR_CROP = { width: "240%", left: "-75%", top: "-35%" };
+const AVATAR_BG = { backgroundSize: "240% auto", backgroundPosition: "53.6% 15.9%" };
 
 export default function AboutSection() {
   const ref = useRef(null);
@@ -70,10 +75,11 @@ export default function AboutSection() {
               <img
                 src={avatarImg}
                 alt="Ngô Đức Anh"
-                className="relative w-full h-full object-cover object-[center_35%] opacity-80 mix-blend-luminosity group-hover/avatar:mix-blend-normal group-hover/avatar:opacity-100 transition-all duration-700"
+                style={AVATAR_CROP}
+                className="absolute max-w-none h-auto opacity-80 mix-blend-luminosity group-hover/avatar:mix-blend-normal group-hover/avatar:opacity-100 transition-[opacity] duration-700"
               />
-              <span className="holo-layer holo-r" style={{ backgroundImage: `url("${avatarImg}")` }} />
-              <span className="holo-layer holo-b" style={{ backgroundImage: `url("${avatarImg}")` }} />
+              <span className="holo-layer holo-r" style={{ backgroundImage: `url("${avatarImg}")`, ...AVATAR_BG }} />
+              <span className="holo-layer holo-b" style={{ backgroundImage: `url("${avatarImg}")`, ...AVATAR_BG }} />
               <span className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(34,211,238,0.12)_50%)] bg-[size:100%_3px] pointer-events-none" />
             </div>
 
