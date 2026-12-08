@@ -5,6 +5,7 @@ import { PROJECTS, PROJECT_FILTERS, SELECT_PROJECT_EVENT, hasLive, hasCode } fro
 import SectionWrapper from './SectionWrapper'
 import ScrambleText from './fx/ScrambleText'
 import TiltCard from './fx/TiltCard'
+import IconCard from './fx/IconCard'
 import { useManga } from './fx/theme'
 import { Starburst, SpeedLines } from './manga/MangaFx'
 import ProjectPreview from './projects/ProjectPreview'
@@ -36,34 +37,17 @@ const FILTER_META = {
 
 function FilterCard({ f, on, onClick }) {
   const m = FILTER_META[f.id]
-  const n = PROJECTS.filter(f.test).length
   return (
-    <motion.button
-      type="button"
+    <IconCard
+      Icon={m.Icon}
+      label={f.label}
+      hint={m.hint}
+      count={PROJECTS.filter(f.test).length}
+      color={m.color}
+      on={on}
       onClick={onClick}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.95 }}
-      aria-pressed={on}
-      className={`filter-card manga-panel manga-sm ${on ? 'is-active' : ''} group relative w-full h-full flex flex-col items-center text-center px-2 pt-4 pb-3 border transition-colors ${
-        on ? 'bg-[#0a1a2e]' : 'bg-[#050e1a]/80 border-white/10 hover:border-white/25'
-      }`}
-      style={on ? { borderColor: m.color, boxShadow: `0 0 28px ${m.color}40, inset 0 0 20px ${m.color}18` } : undefined}
-    >
-      <span
-        className="filter-count absolute top-1.5 right-1.5 min-w-5 h-5 px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center"
-        style={on ? { background: m.color, color: '#020617' } : { background: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}
-      >
-        {n}
-      </span>
-      <span className="filter-icon w-11 h-11 mb-2 transition-transform group-hover:scale-110" style={{ color: on ? m.color : '#64748b' }}>
-        <m.Icon active={on} />
-      </span>
-      <span className={`font-cyber font-black text-[11px] tracking-[0.15em] ${on ? 'text-white' : 'text-slate-300'}`}>{f.label}</span>
-      <span className="filter-hint text-[9px] font-mono text-slate-500 mt-0.5 leading-tight">{m.hint}</span>
-      {on && (
-        <motion.span layoutId="filter-on" className="absolute -bottom-px left-3 right-3 h-[3px]" style={{ background: m.color, boxShadow: `0 0 12px ${m.color}` }} />
-      )}
-    </motion.button>
+      layoutGroup="proj-filter"
+    />
   )
 }
 
@@ -102,9 +86,13 @@ function Spotlight({ p, index, pos, total, onPrev, onNext, manga }) {
       {/* top bar */}
       <div className="relative z-10 flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: p.color + '30' }}>
         <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.3em]">
-          <span className="text-slate-500">MISSION</span>
-          <span className="text-white font-bold text-sm">{pad(index + 1)}</span>
-          <span className="text-slate-600">/ {pad(PROJECTS.length)}</span>
+          <span
+            className="proj-num-badge font-cyber font-black text-lg leading-none px-2.5 py-1 tracking-normal"
+            style={{ background: p.color, color: '#020617', boxShadow: `0 0 16px ${p.color}80` }}
+          >
+            #{pad(index + 1)}
+          </span>
+          <span className="text-slate-600">OF {pad(PROJECTS.length)}</span>
           <span className="hidden sm:inline-flex items-center gap-1.5 ml-3 text-slate-400">
             <KindIcon className="w-3.5 h-3.5" style={{ color: p.color }} /> {p.kind.toUpperCase()}
           </span>
@@ -243,7 +231,15 @@ const Tile = forwardRef(function Tile({ p, index, active, onClick }, ref) {
           {pad(index + 1)}
         </div>
         <div className="flex items-center justify-between mb-3">
-          <KindIcon className="w-4 h-4" style={{ color: p.color }} />
+          <span className="flex items-center gap-2">
+            <span
+              className="proj-num-badge font-cyber font-black text-[13px] leading-none px-1.5 py-1"
+              style={active ? { background: p.color, color: '#020617' } : { background: `${p.color}26`, color: p.color, border: `1px solid ${p.color}80` }}
+            >
+              #{pad(index + 1)}
+            </span>
+            <KindIcon className="w-4 h-4" style={{ color: p.color }} />
+          </span>
           <span className="text-[9px] font-mono text-slate-600">{p.period}</span>
         </div>
         <div className="font-cyber font-black text-[13px] tracking-wide uppercase text-white leading-tight mb-1 pr-6">{p.name}</div>

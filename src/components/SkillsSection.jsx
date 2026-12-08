@@ -4,7 +4,18 @@ import SectionWrapper from './SectionWrapper'
 import TiltCard from './fx/TiltCard'
 import ScrambleText from './fx/ScrambleText'
 import { CountUp } from './fx/misc'
+import { Monitor, Smartphone, Gamepad2 } from 'lucide-react'
 import { PROJECTS, openProject } from '../data/projects'
+import IconCard from './fx/IconCard'
+import { BracesIcon, BrowserIcon, ServerIcon, WrenchIcon } from './projects/FilterIcons'
+
+const KIND_ICON = { web: Monitor, mobile: Smartphone, game: Gamepad2 }
+const CATEGORY_META = {
+  'LANGUAGES': { Icon: BracesIcon, color: '#facc15', label: 'LANGUAGES', hint: 'JS · Java · C#' },
+  'FRONTEND': { Icon: BrowserIcon, color: '#22d3ee', label: 'FRONTEND', hint: 'React · Tailwind' },
+  'BACKEND & DB': { Icon: ServerIcon, color: '#4ade80', label: 'BACKEND & DB', hint: 'Node · MongoDB' },
+  'TOOLS & IDEs': { Icon: WrenchIcon, color: '#f472b6', label: 'TOOLS', hint: 'Git · VS Code' },
+}
 
 /*
  * No self-given scores. Each skill is backed by evidence: the real projects
@@ -18,18 +29,18 @@ const WEB = [CINEMA, GUNDAM, DATVIET, EMOTIQ, BECO, TODO, EVENT]
 const SKILL_CATEGORIES = {
   'LANGUAGES': [
     { name: 'JavaScript', color: '#f7df1e', projects: [LOVE, CINEMA, GUNDAM, DATVIET, EMOTIQ, TODO, EVENT] },
-    { name: 'Java', color: '#f89820', main: true, projects: [BECO] },
-    { name: 'C# (Unity)', color: '#9c30b4', main: true, projects: [RRR] },
+    { name: 'Java', color: '#f89820', projects: [BECO] },
+    { name: 'C# (Unity)', color: '#9c30b4', projects: [RRR] },
     { name: 'C', color: '#00599c', projects: [], note: 'Programming foundations' },
   ],
   'FRONTEND': [
-    { name: 'ReactJS', color: '#61dafb', main: true, projects: [CINEMA, GUNDAM, DATVIET, EMOTIQ, TODO, EVENT] },
+    { name: 'ReactJS', color: '#61dafb', projects: [CINEMA, GUNDAM, DATVIET, EMOTIQ, TODO, EVENT] },
     { name: 'Tailwind CSS', color: '#38bdf8', projects: [GUNDAM, EMOTIQ, BECO, TODO, EVENT] },
     { name: 'HTML', color: '#e34f26', projects: WEB },
     { name: 'CSS', color: '#264de4', projects: WEB },
   ],
   'BACKEND & DB': [
-    { name: 'NodeJS', color: '#68a063', main: true, projects: [CINEMA, DATVIET] },
+    { name: 'NodeJS', color: '#68a063', projects: [CINEMA, DATVIET] },
     { name: 'MongoDB', color: '#4db33d', projects: [LOVE, CINEMA, GUNDAM] },
     { name: 'Supabase', color: '#3ecf8e', projects: [DATVIET] },
     { name: 'MySQL', color: '#00758f', projects: [], note: 'Relational database toolkit' },
@@ -88,28 +99,51 @@ function UsagePanel() {
 
 /* ---------- Project strip: one cell per project, lit where the skill was used ---------- */
 function ProjectStrip({ skill }) {
+  const last = PROJECTS.length - 1
   return (
     <div className="flex gap-1">
       {PROJECTS.map((p, i) => {
         const used = skill.projects.includes(p.name)
+        const Kind = KIND_ICON[p.kind]
+        const align = i < 2 ? 'left-0' : i > last - 2 ? 'right-0' : 'left-1/2 -translate-x-1/2'
         return (
-          <button
-            key={p.name}
-            type="button"
-            disabled={!used}
-            onClick={() => openProject(p.name)}
-            title={used ? `Used in ${p.name} — open project` : p.name}
-            className={`strip-cell ${used ? 'is-used' : ''} flex-1 h-5 text-[8px] font-mono font-bold flex items-center justify-center border transition-transform ${
-              used ? 'hover:-translate-y-0.5 cursor-pointer' : 'cursor-default'
-            }`}
-            style={
-              used
-                ? { background: `${skill.color}30`, borderColor: skill.color, color: skill.color }
-                : { background: 'transparent', borderColor: 'rgba(148,163,184,0.15)', color: 'rgba(148,163,184,0.35)' }
-            }
-          >
-            {String(i + 1).padStart(2, '0')}
-          </button>
+          <div key={p.name} className="relative flex-1 group/cell">
+            <button
+              type="button"
+              disabled={!used}
+              onClick={() => openProject(p.name)}
+              aria-label={used ? `Open ${p.name}` : `${p.name} (not used)`}
+              className={`strip-cell ${used ? 'is-used' : ''} relative w-full h-7 flex items-center justify-center border overflow-hidden transition-transform ${
+                used ? 'hover:-translate-y-0.5 cursor-pointer' : 'cursor-default'
+              }`}
+              style={
+                used
+                  ? { background: `${p.color}22`, borderColor: `${p.color}aa` }
+                  : { background: 'transparent', borderColor: 'rgba(148,163,184,0.15)' }
+              }
+            >
+              <span
+                className={`strip-num font-cyber font-black text-[10px] leading-none ${used ? '' : 'opacity-40'}`}
+                style={{ color: used ? p.color : '#64748b' }}
+              >
+                {String(i + 1).padStart(2, '0')}
+              </span>
+            </button>
+            {/* Tooltip */}
+            <div
+              role="tooltip"
+              className={`strip-tip absolute bottom-full mb-2 ${align} z-40 pointer-events-none opacity-0 translate-y-1 group-hover/cell:opacity-100 group-hover/cell:translate-y-0 transition-all duration-150 whitespace-nowrap px-2.5 py-1.5 bg-[#020617] border text-left`}
+              style={{ borderColor: used ? skill.color : 'rgba(148,163,184,0.3)' }}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
+                <Kind className="w-3.5 h-3.5" style={{ color: p.color }} />
+                {p.name}
+              </div>
+              <div className="text-[9px] font-mono mt-0.5" style={{ color: used ? skill.color : '#64748b' }}>
+                {p.kind.toUpperCase()} · {used ? 'used here — click to open ↗' : 'not used here'}
+              </div>
+            </div>
+          </div>
         )
       })}
     </div>
@@ -133,27 +167,18 @@ function SkillCard({ skill, i }) {
             </div>
             <div className="min-w-0">
               <ScrambleText text={skill.name} trigger="mount" duration={500} delay={i * 80} className="block font-bold text-slate-100 tracking-wide truncate" />
-              {skill.main && (
-                <span className="main-badge inline-block mt-1 text-[8px] font-mono font-black tracking-[0.25em] px-1.5 py-px bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/50">
-                  ★ MAIN STACK
-                </span>
-              )}
             </div>
           </div>
-          {n > 0 && (
-            <div className="text-right shrink-0">
-              <div className="font-cyber font-black text-3xl leading-none" style={{ color: skill.color, textShadow: `0 0 12px ${skill.color}80` }}>
-                <CountUp to={n} duration={0.9} />
-              </div>
-              <div className="text-[8px] font-mono tracking-[0.2em] text-slate-500 mt-1">{skill.noteSuffix ? skill.noteSuffix.toUpperCase() : n === 1 ? 'PROJECT' : 'PROJECTS'}</div>
+          <div className="text-right shrink-0">
+            <div className="font-cyber font-black text-3xl leading-none" style={{ color: skill.color, textShadow: `0 0 12px ${skill.color}80` }}>
+              <CountUp to={n} duration={0.9} />
             </div>
-          )}
+            <div className="text-[8px] font-mono tracking-[0.2em] text-slate-500 mt-1">{skill.noteSuffix ? skill.noteSuffix.toUpperCase() : n === 1 ? 'PROJECT' : 'PROJECTS'}</div>
+          </div>
         </div>
 
-        {n > 0 ? (
-          <>
-            <ProjectStrip skill={skill} />
-            <div className="flex flex-wrap gap-1.5 mt-3">
+        <ProjectStrip skill={skill} />
+        <div className="flex flex-wrap gap-1.5 mt-3">
               {skill.projects.slice(0, 4).map((name) => (
                 <button
                   key={name}
@@ -168,13 +193,31 @@ function SkillCard({ skill, i }) {
                 <span className="text-[10px] font-mono px-1 py-0.5 text-slate-500">+{skill.projects.length - 4} more</span>
               )}
             </div>
-          </>
-        ) : (
-          <p className="text-xs font-mono text-slate-400 border-l-2 pl-3 py-1" style={{ borderColor: skill.color }}>
-            {skill.note}
-          </p>
-        )}
       </TiltCard>
+    </motion.div>
+  )
+}
+
+/* Skills without a public project yet: compact chips instead of empty cards */
+function Toolbox({ skills }) {
+  if (!skills.length) return null
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.25 }}
+      className="toolbox md:col-span-2 border border-dashed border-white/15 px-4 py-3"
+    >
+      <div className="text-[9px] font-mono tracking-[0.3em] text-slate-500 mb-2.5">ALSO IN THE TOOLBOX · NO PUBLIC PROJECT YET</div>
+      <div className="flex flex-wrap gap-2">
+        {skills.map((s) => (
+          <span key={s.name} className="manga-chip flex items-center gap-2 px-3 py-1.5 border border-white/10 bg-white/5">
+            <i className="w-2 h-2 rotate-45 shrink-0" style={{ background: s.color, boxShadow: `0 0 8px ${s.color}` }} />
+            <span className="text-[11px] font-bold text-slate-200">{s.name}</span>
+            <span className="text-[10px] font-mono text-slate-500">— {s.note}</span>
+          </span>
+        ))}
+      </div>
     </motion.div>
   )
 }
@@ -207,32 +250,44 @@ export default function SkillsSection() {
 
   return (
     <SectionWrapper id="skills" title="SKILLS PROTOCOLS" subtitle="weaponry_systems">
-      {/* Category Tabs */}
-      <div className="flex flex-wrap justify-center gap-3 mb-4">
-        {Object.keys(SKILL_CATEGORIES).map((cat, idx) => (
-          <button
-            key={cat}
-            onClick={() => setActiveTab(cat)}
-            className={`manga-tab ${activeTab === cat ? 'is-active' : ''} relative px-8 py-2.5 text-[10px] font-cyber font-bold uppercase tracking-[0.2em] transition-all duration-300 overflow-hidden group
-              ${activeTab === cat ? 'text-white' : 'text-cyan-400/60 hover:text-cyan-300'}`}
-            style={{ clipPath: 'polygon(15% 0, 100% 0, 100% 65%, 85% 100%, 0 100%, 0 35%)' }}
-          >
-            <div className={`absolute inset-0 transition-all duration-300 border border-cyan-500/30
-              ${activeTab === cat ? 'bg-gradient-to-r from-cyan-500/30 to-fuchsia-500/30 border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.2)]' : 'bg-[#020617] group-hover:bg-cyan-500/5'}`}
+      {/* Category cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-[540px] mx-auto mb-4">
+        {Object.keys(SKILL_CATEGORIES).map((cat) => {
+          const m = CATEGORY_META[cat]
+          const list = SKILL_CATEGORIES[cat]
+          return (
+            <IconCard
+              key={cat}
+              Icon={m.Icon}
+              label={m.label}
+              hint={m.hint}
+              count={list.length}
+              color={m.color}
+              on={activeTab === cat}
+              onClick={() => setActiveTab(cat)}
+              layoutGroup="skill-cat"
             />
-            {activeTab === cat && (
-              <motion.div layoutId="activeTabGlow" className="absolute bottom-0 left-0 right-0 h-[2px] bg-fuchsia-400 shadow-[0_0_10px_#e879f9]" />
-            )}
-            <span className="relative z-10">
-              <span className="text-fuchsia-400/70 mr-1.5">{String(idx + 1).padStart(2, '0')}</span>
-              {cat}
-            </span>
-          </button>
-        ))}
+          )
+        })}
       </div>
-      <p className="text-center text-[10px] font-mono tracking-[0.2em] text-slate-500 mb-10">
-        CELLS <span className="text-cyan-300">01–{String(PROJECTS.length).padStart(2, '0')}</span> = PROJECTS IN THE MISSIONS LIST · CLICK TO OPEN
-      </p>
+      <div className="strip-legend flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-mono tracking-[0.15em] text-slate-500 mb-10">
+        <span>
+          NUMBERS = PROJECT <span className="text-cyan-300 font-bold">#01–#{String(PROJECTS.length).padStart(2, '0')}</span> IN MY PROJECTS
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="legend-used w-7 h-5 border flex items-center justify-center font-cyber font-black text-[9px]" style={{ borderColor: '#f97316aa', background: '#f9731622', color: '#f97316' }}>
+            03
+          </span>
+          used in it
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="legend-unused w-7 h-5 border border-slate-600/30 flex items-center justify-center font-cyber font-black text-[9px] text-slate-600">
+            07
+          </span>
+          not used
+        </span>
+        <span className="text-cyan-300">HOVER = NAME · CLICK = OPEN</span>
+      </div>
 
       <div className="grid lg:grid-cols-[300px_1fr] gap-8 items-start max-w-5xl mx-auto">
         <UsagePanel />
@@ -246,9 +301,12 @@ export default function SkillsSection() {
             transition={{ duration: 0.3 }}
             className="grid md:grid-cols-2 gap-5"
           >
-            {skills.map((skill, i) => (
-              <SkillCard key={skill.name} skill={skill} i={i} />
+            {skills.filter((x) => x.projects.length).map((skill, i, arr) => (
+              <div key={skill.name} className={arr.length === 1 ? 'md:col-span-2' : ''}>
+                <SkillCard skill={skill} i={i} />
+              </div>
             ))}
+            <Toolbox skills={skills.filter((x) => !x.projects.length)} />
           </motion.div>
         </AnimatePresence>
       </div>

@@ -806,12 +806,8 @@ html.theme-light .manga-panel .font-cyber:is(.text-2xl, .text-3xl) {
 }
 
 /* ---- Skills evidence (manga) ---- */
-html.theme-light .strip-cell { border: 2px solid #111 !important; font-family: "Bangers", sans-serif !important; font-size: 11px !important; }
-html.theme-light .strip-cell.is-used { background: #ffd400 !important; color: #111 !important; box-shadow: 2px 2px 0 #111 !important; }
-html.theme-light .strip-cell:not(.is-used) { background: transparent !important; color: #bbb !important; border-style: dashed !important; border-color: #bbb !important; }
 html.theme-light .usage-track { background: #fff !important; border: 2px solid #111 !important; height: 14px; }
 html.theme-light .usage-fill { background: repeating-linear-gradient(45deg, #1d4ed8 0 4px, #4f7cff 4px 8px) !important; border-right: 2px solid #111; }
-html.theme-light .main-badge { background: #e60012 !important; color: #fff !important; border: 2px solid #111 !important; transform: rotate(-3deg); font-family: "Bangers", sans-serif; letter-spacing: 0.1em; font-size: 11px; }
 html.theme-light .btn-cyber { display: inline-flex; align-items: center; gap: 0.5rem; }
 
 /* ---- Projects: Mission Control ---- */
@@ -849,3 +845,22 @@ html.theme-light .filter-count { background: #111 !important; color: #fff !impor
 html.theme-light .filter-card.is-active .filter-count { background: #e60012 !important; }
 html.theme-light .filter-card .font-cyber { font-size: 15px !important; }
 html.theme-light .filter-divider { background: #111 !important; width: 3px; }
+
+/* ---- Skills: strip tooltips & toolbox (manga) ---- */
+html.theme-light .strip-tip { background: #fff !important; border: 2px solid #111 !important; box-shadow: 3px 3px 0 #111 !important; }
+html.theme-light .strip-tip .text-white { color: #111 !important; }
+html.theme-light .toolbox { border: 2px dashed #111 !important; background: #fff; }
+html.theme-light .strip-tip > div:last-child { color: #e60012 !important; }
+
+/* Skills strip cells = project identity (manga) */
+html.theme-light .strip-cell.is-used, html.theme-light .legend-used { background: #fff !important; border: 2px solid #111 !important; box-shadow: 2px 2px 0 #111 !important; }
+html.theme-light .strip-cell:not(.is-used), html.theme-light .legend-unused { background: transparent !important; border: 2px dashed #c4c4c4 !important; }
+html.theme-light .strip-empty { background: #c4c4c4 !important; }
+html.theme-light .strip-legend { color: #111 !important; }
+
+/* Option 2: prominent project numbers (manga) */
+html.theme-light .proj-num-badge { background: #111 !important; color: #ffd400 !important; border: none !important; font-family: "Bangers", sans-serif !important; letter-spacing: 0.05em; }
+html.theme-light .strip-num { font-family: "Bangers", sans-serif !important; font-size: 13px !important; }
+html.theme-light .strip-cell.is-used .strip-num { color: #111 !important; }
+html.theme-light .strip-cell.is-used { background: #ffd400 !important; }
+html.theme-light .manga-panel.is-active .proj-num-badge { color: #ffd400 !important; background: #111 !important; }
