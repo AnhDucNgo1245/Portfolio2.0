@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Trophy, Medal, BadgeCheck } from 'lucide-react'
 import SectionWrapper from './SectionWrapper'
@@ -32,13 +32,6 @@ const TYPES = {
   cert: { label: 'CERTIFICATE', color: '#06b6d4', Icon: BadgeCheck },
   award: { label: 'ACADEMIC', color: '#fbbf24', Icon: Medal },
 }
-
-const FILTERS = [
-  { id: 'all', label: 'ALL' },
-  { id: 'comp', label: 'COMPETITION' },
-  { id: 'cert', label: 'CERTIFICATE' },
-  { id: 'award', label: 'ACADEMIC' },
-]
 
 // Chronicle columns: old → new, with the quiet years collapsed into one gap marker
 const YEARS = [...new Set(ACHIEVEMENTS.map((a) => a.year))].sort((a, b) => a - b)
@@ -88,7 +81,7 @@ function FameCard({ f, i, manga }) {
 }
 
 /* ---------------- Chronicle ---------------- */
-function Badge({ a, dim, delay }) {
+function Badge({ a, delay }) {
   const T = TYPES[a.type]
   return (
     <motion.div
@@ -96,7 +89,6 @@ function Badge({ a, dim, delay }) {
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true }}
       transition={{ delay, type: 'spring', stiffness: 220, damping: 16 }}
-      className={`transition-all duration-300 ${dim ? 'opacity-20 grayscale scale-95' : ''}`}
     >
       <div className="chron-badge manga-panel manga-sm group relative bg-[#0a1120]/80 border border-white/10 p-2.5 hover:-translate-y-1 transition-transform" style={{ borderTopColor: T.color }}>
         <div className="flex items-center gap-1.5 mb-1">
@@ -109,7 +101,7 @@ function Badge({ a, dim, delay }) {
   )
 }
 
-function Chronicle({ filter }) {
+function Chronicle() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
   return (
@@ -122,7 +114,7 @@ function Chronicle({ filter }) {
             ) : (
               <div key={col.year} className="flex-1 flex flex-col-reverse gap-2">
                 {ACHIEVEMENTS.filter((a) => a.year === col.year).map((a, k) => (
-                  <Badge key={a.name} a={a} dim={filter !== 'all' && filter !== a.type} delay={0.2 + k * 0.08} />
+                  <Badge key={a.name} a={a} delay={0.2 + k * 0.08} />
                 ))}
               </div>
             ),
@@ -162,9 +154,7 @@ function Chronicle({ filter }) {
 }
 
 export default function AchievementsSection() {
-  const [filter, setFilter] = useState('all')
   const manga = useManga()
-  const comps = ACHIEVEMENTS.filter((a) => a.type === 'comp').length
 
   return (
     <SectionWrapper id="achievements" title="UNLOCKED ARCHIVES" subtitle="milestones">
@@ -180,43 +170,26 @@ export default function AchievementsSection() {
           ))}
         </div>
 
-        {/* Chronicle header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-          <div>
-            <div className="font-cyber font-black text-sm tracking-[0.3em] text-cyan-300 mb-2">⟶ CHRONICLE</div>
-            <div className="flex gap-6 font-mono text-[10px] tracking-[0.2em] text-slate-500">
-              <span>
-                <b className="text-white text-lg font-cyber"><CountUp to={ACHIEVEMENTS.length} /></b> UNLOCKED
-              </span>
-              <span>
-                <b className="text-white text-lg font-cyber"><CountUp to={comps} /></b> COMPETITIONS
-              </span>
-              <span>
-                <b className="text-white text-lg font-cyber">{YEARS[0]}–{YEARS[YEARS.length - 1]}</b>
-              </span>
-            </div>
+        {/* Chronicle header: one-line summary + passive colour legend */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div className="flex items-baseline gap-4">
+            <span className="font-cyber font-black text-sm tracking-[0.3em] text-cyan-300">⟶ CHRONICLE</span>
+            <span className="font-mono text-[11px] tracking-[0.15em] text-slate-400">
+              <b className="text-white font-cyber text-base"><CountUp to={ACHIEVEMENTS.length} /></b> achievements ·{' '}
+              <b className="text-white font-cyber text-base">{YEARS[0]}</b> → <b className="text-white font-cyber text-base">{YEARS[YEARS.length - 1]}</b>
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => {
-              const on = filter === f.id
-              const n = f.id === 'all' ? ACHIEVEMENTS.length : ACHIEVEMENTS.filter((a) => a.type === f.id).length
-              return (
-                <button
-                  key={f.id}
-                  onClick={() => setFilter(f.id)}
-                  className={`manga-tab ${on ? 'is-active' : ''} relative px-3 py-1.5 text-[9px] font-mono font-bold tracking-[0.2em] ${on ? 'text-white' : 'text-slate-400 hover:text-cyan-300'}`}
-                >
-                  <div className={`absolute inset-0 border ${on ? 'border-cyan-400 bg-cyan-500/15' : 'border-white/10 bg-[#020617]'}`} />
-                  <span className="relative">
-                    {f.label} <span className="text-fuchsia-400">{n}</span>
-                  </span>
-                </button>
-              )
-            })}
+          <div className="chron-legend flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-mono tracking-[0.15em]">
+            {Object.values(TYPES).map((T) => (
+              <span key={T.label} className="flex items-center gap-1.5" style={{ color: T.color }}>
+                <T.Icon className="w-3.5 h-3.5" />
+                {T.label}
+              </span>
+            ))}
           </div>
         </div>
 
-        <Chronicle filter={filter} />
+        <Chronicle />
       </div>
     </SectionWrapper>
   )

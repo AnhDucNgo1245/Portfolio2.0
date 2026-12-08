@@ -864,3 +864,4 @@ html.theme-light .strip-num { font-family: "Bangers", sans-serif !important; fon
 html.theme-light .strip-cell.is-used .strip-num { color: #111 !important; }
 html.theme-light .strip-cell.is-used { background: #ffd400 !important; }
 html.theme-light .manga-panel.is-active .proj-num-badge { color: #ffd400 !important; background: #111 !important; }
+html.theme-light .chron-legend span { font-weight: 700; }
