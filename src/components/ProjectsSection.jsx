@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { motion, useInView, AnimatePresence } from 'framer-motion'
 import { ExternalLink, Github, Gamepad2, Globe, Briefcase, Smile, Package } from 'lucide-react'
 import SectionWrapper from './SectionWrapper'
+import ScrambleText from './fx/ScrambleText'
 
 const PROJECTS = [
   {
@@ -160,9 +161,13 @@ export default function ProjectsSection() {
                     <div className="text-[8px] font-mono tracking-[0.3em] uppercase truncate mb-1" style={{ color: isActive ? project.color : '#475569' }}>
                       TASK_{i+1}: {project.role}
                     </div>
-                    <div className={`font-black font-cyber tracking-wider text-[11px] truncate uppercase transition-colors ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-400'}`}>
-                      {project.name}
-                    </div>
+                    <ScrambleText
+                      as="div"
+                      text={project.name}
+                      trigger="hover"
+                      duration={450}
+                      className={`font-black font-cyber tracking-wider text-[11px] truncate uppercase transition-colors ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-cyan-300'}`}
+                    />
                   </div>
                 </button>
               )
@@ -180,13 +185,36 @@ export default function ProjectsSection() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={selectedIndex}
-                initial={{ opacity: 0, x: 10, filter: "blur(4px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, x: -10, filter: "blur(4px)" }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-                className="absolute inset-x-0 bg-[#020617]/80 p-8 border backdrop-blur-sm shadow-[0_0_30px_rgba(0,0,0,0.8)]"
-                style={{ borderColor: activeProj.color + '40' }}
+                initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)', x: 14 }}
+                animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)', x: 0 }}
+                exit={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', x: -14 }}
+                transition={{ duration: 0.35, ease: [0.7, 0, 0.3, 1] }}
+                className="absolute inset-x-0 bg-[#020617]/85 p-8 border backdrop-blur-sm overflow-hidden"
+                style={{ borderColor: activeProj.color + '60', boxShadow: `0 0 40px ${activeProj.color}25, 0 0 30px rgba(0,0,0,0.8)` }}
               >
+                {/* Loading bar */}
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                  className="absolute top-0 left-0 right-0 h-[3px] origin-left"
+                  style={{ background: `linear-gradient(90deg, ${activeProj.color}, #e879f9, #facc15)`, boxShadow: `0 0 12px ${activeProj.color}` }}
+                />
+                {/* Color flash on switch */}
+                <motion.div
+                  initial={{ opacity: 0.35 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="absolute inset-0 pointer-events-none"
+                  style={{ background: activeProj.color }}
+                />
+                {/* Giant index number */}
+                <div
+                  className="absolute -right-2 -bottom-10 font-cyber font-black text-[11rem] leading-none pointer-events-none select-none"
+                  style={{ color: 'transparent', WebkitTextStroke: `1px ${activeProj.color}30` }}
+                >
+                  {String(selectedIndex + 1).padStart(2, '0')}
+                </div>
                 {/* Holographic Scanline Overlay */}
                 <div className="absolute inset-0 pointer-events-none opacity-20">
                   <div className="w-full h-full bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.8)_50%)] bg-[size:100%_4px]" />
@@ -219,7 +247,7 @@ export default function ProjectsSection() {
                         </div>
                         <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white uppercase tracking-wider font-cyber truncate" style={{ textShadow: `0 0 15px ${activeProj.color}50` }}>
                           <span className="opacity-20 text-xs font-mono mr-2">LOG:</span>
-                          {activeProj.name}
+                          <ScrambleText text={activeProj.name} trigger="mount" duration={600} />
                         </h3>
                       </div>
                     </div>
@@ -235,17 +263,23 @@ export default function ProjectsSection() {
                   {/* Body Content */}
                   <div className="flex-1">
                     <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-8 font-mono">
-                      {activeProj.desc}
+                      <span style={{ color: activeProj.color }}>&gt; </span>
+                      <ScrambleText text={activeProj.desc} trigger="mount" duration={900} delay={150} />
                     </p>
                     
                     <div className="mb-8">
                       <div className="text-[9px] font-mono text-slate-500 uppercase tracking-[0.2em] mb-3">CONSTRUCTED_WITH</div>
                       <div className="flex flex-wrap gap-2">
-                        {activeProj.tech.map(t => (
-                          <span key={t} className="text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1.5 border shadow-[inset_0_0_8px_rgba(255,255,255,0.05)]"
+                        {activeProj.tech.map((t, ti) => (
+                          <motion.span
+                            key={t}
+                            initial={{ opacity: 0, y: 10, scale: 0.8 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ delay: 0.3 + ti * 0.07 }}
+                            whileHover={{ y: -3, boxShadow: `0 0 14px ${activeProj.color}` }} className="text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1.5 border shadow-[inset_0_0_8px_rgba(255,255,255,0.05)]"
                             style={{ color: activeProj.color, borderColor: activeProj.color + '40', background: activeProj.color + '10' }}>
                             {t}
-                          </span>
+                          </motion.span>
                         ))}
                       </div>
                     </div>

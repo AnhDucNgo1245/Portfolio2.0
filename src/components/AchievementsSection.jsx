@@ -1,7 +1,10 @@
 import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
-import { Database } from 'lucide-react'
+import { motion, useInView, useScroll, useSpring } from 'framer-motion'
+import { Database, Trophy } from 'lucide-react'
 import SectionWrapper from './SectionWrapper'
+import TiltCard from './fx/TiltCard'
+import ScrambleText from './fx/ScrambleText'
+import { CountUp } from './fx/misc'
 
 const ACHIEVEMENTS = [
   { year: '2025', name: 'Top 8 – Startup Olympics 2025 (NEU)', type: 'comp', tag: 'STARTUP_OLY' },
@@ -33,16 +36,34 @@ const YEARS = Object.keys(GROUPED_ACHIEVEMENTS).sort((a, b) => b - a);
 
 function AchievementCard({ item, index }) {
   const style = TYPE_STYLES[item.type]
+  const ref = useRef(null)
+  const inView = useInView(ref, { once: true, margin: '-40px' })
 
   return (
     <motion.div
-      whileHover={{ y: -5, x: 5 }}
+      ref={ref}
+      initial={{ opacity: 0, x: 40, skewX: -10 }}
+      animate={inView ? { opacity: 1, x: 0, skewX: 0 } : {}}
+      transition={{ delay: index * 0.1, type: 'spring', stiffness: 160, damping: 18 }}
       className="relative mb-4 group last:mb-0"
     >
       {/* Decorative Border Glow on Hover */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-transparent via-cyan-500/0 to-transparent group-hover:via-cyan-500/20 rounded-lg blur transition-all duration-500" />
-      
-      <div className="relative bg-[#0a1120]/40 border border-slate-800 group-hover:border-cyan-500/30 p-4 backdrop-blur-md transition-all duration-300">
+      <div className="absolute -inset-0.5 bg-gradient-to-r from-transparent via-cyan-500/0 to-transparent group-hover:via-fuchsia-500/30 blur transition-all duration-500" />
+
+      {/* "Unlocked" toast that pops once in view */}
+      {inView && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6, y: 6 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1], y: [6, 0, 0, -6] }}
+          transition={{ duration: 2.2, delay: 0.3 + index * 0.1, times: [0, 0.15, 0.8, 1] }}
+          className="absolute -top-3 right-3 z-40 flex items-center gap-1 px-2 py-0.5 text-[8px] font-mono font-black tracking-widest bg-yellow-300 text-[#020617] shadow-[0_0_14px_#facc15] pointer-events-none"
+        >
+          <Trophy className="w-2.5 h-2.5" /> UNLOCKED
+        </motion.div>
+      )}
+
+      <TiltCard color={style.color} max={6} className="shine bg-[#0a1120]/60 border border-slate-800 group-hover:border-cyan-500/40 p-4 backdrop-blur-md transition-colors duration-300">
+        <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: style.color, boxShadow: `0 0 10px ${style.color}` }} />
         <div className="flex items-center gap-3 mb-2">
           <span className="text-[8px] font-mono font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-sm border"
             style={{ color: style.color, borderColor: style.color + '40', background: style.color + '10' }}>
@@ -51,10 +72,10 @@ function AchievementCard({ item, index }) {
           <span className="text-[8px] font-mono text-slate-500 tracking-widest uppercase">#{item.tag}</span>
         </div>
 
-        <h4 className="text-white font-cyber text-[13px] sm:text-[15px] tracking-wide group-hover:text-cyan-400 transition-all leading-tight uppercase font-black">
-          {item.name}
+        <h4 className="text-white font-cyber text-[13px] sm:text-[15px] tracking-wide group-hover:text-cyan-300 transition-all leading-tight uppercase font-black">
+          <ScrambleText text={item.name} duration={700} />
         </h4>
-      </div>
+      </TiltCard>
     </motion.div>
   )
 }
@@ -71,7 +92,7 @@ function YearBlock({ year, items, isFirst }) {
         animate={inView ? { opacity: 1, x: 0 } : {}}
         className="absolute left-0 top-0 flex flex-col items-center"
       >
-        <div className="text-2xl sm:text-3xl font-black text-white/20 select-none font-cyber">
+        <div className="text-2xl sm:text-3xl font-black text-white/25 select-none font-cyber" style={{ textShadow: inView ? '0 0 18px rgba(34,211,238,0.5)' : 'none' }}>
           {year}
         </div>
         
@@ -98,7 +119,17 @@ function YearBlock({ year, items, isFirst }) {
   )
 }
 
+const STATS = [
+  { label: 'UNLOCKED', to: ACHIEVEMENTS.length, color: '#facc15' },
+  { label: 'COMPETITIONS', to: ACHIEVEMENTS.filter((a) => a.type === 'comp').length, color: '#10b981' },
+  { label: 'YEARS_ACTIVE', to: Number(YEARS[0]) - Number(YEARS[YEARS.length - 1]), color: '#e879f9' },
+]
+
 export default function AchievementsSection() {
+  const timelineRef = useRef(null)
+  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ['start 70%', 'end 60%'] })
+  const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 25 })
+
   return (
     <SectionWrapper id="achievements" title="UNLOCKED ARCHIVES" subtitle="milestones">
       <div className="max-w-4xl mx-auto relative px-4 md:px-0">
@@ -130,8 +161,26 @@ export default function AchievementsSection() {
           </div>
         </div>
 
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-3 mb-14">
+          {STATS.map((st) => (
+            <TiltCard key={st.label} color={st.color} max={12} className="shine text-center bg-[#020617]/80 border py-4" style={{ borderColor: st.color + '40' }}>
+              <div className="font-cyber font-black text-3xl sm:text-4xl" style={{ color: st.color, textShadow: `0 0 16px ${st.color}` }}>
+                <CountUp to={st.to} />
+              </div>
+              <div className="text-[8px] sm:text-[9px] font-mono tracking-[0.3em] text-slate-500 mt-1">{st.label}</div>
+            </TiltCard>
+          ))}
+        </div>
+
         {/* Timeline Container */}
-        <div className="relative">
+        <div className="relative" ref={timelineRef}>
+          {/* Neon spine that fills while scrolling */}
+          <div className="absolute left-[5.5px] top-12 bottom-0 w-[2px] bg-cyan-500/10" />
+          <motion.div
+            style={{ scaleY: fill, originY: 0 }}
+            className="absolute left-[5.5px] top-12 bottom-0 w-[2px] bg-gradient-to-b from-cyan-400 via-fuchsia-500 to-yellow-300 shadow-[0_0_12px_#e879f9]"
+          />
           {YEARS.map((year, i) => (
             <YearBlock 
               key={year} 

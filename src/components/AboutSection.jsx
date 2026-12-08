@@ -2,6 +2,17 @@ import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { Mail, Phone, MapPin, GraduationCap, Calendar } from "lucide-react";
 import SectionWrapper from "./SectionWrapper";
+import TiltCard from "./fx/TiltCard";
+import ScrambleText from "./fx/ScrambleText";
+import { CountUp } from "./fx/misc";
+
+const ORBIT = ["JAVA", "REACT", "NODE", "UNITY", "C#", "SQL"];
+const STATS = [
+  { to: 2, suffix: "+", label: "YEARS_CODING", color: "#22d3ee" },
+  { to: 9, suffix: "", label: "MISSIONS", color: "#e879f9" },
+  { to: 10, suffix: "", label: "AWARDS", color: "#facc15" },
+  { to: 6, suffix: ".0", label: "IELTS", color: "#a3e635" },
+];
 import avatarImg from "../assets/avt abt me.png";
 
 export default function AboutSection() {
@@ -55,13 +66,47 @@ export default function AboutSection() {
               }}
             />
 
-            <div className="absolute inset-3 overflow-hidden rounded-full border-[3px] border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.3)] bg-slate-900">
+            <div className="holo-img group/avatar absolute inset-3 overflow-hidden rounded-full border-[3px] border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.3)] bg-slate-900">
               <img
                 src={avatarImg}
                 alt="Ngô Đức Anh"
-                className="relative w-full h-full object-cover object-[center_35%] opacity-80 mix-blend-luminosity hover:mix-blend-normal transition-all duration-700"
+                className="relative w-full h-full object-cover object-[center_35%] opacity-80 mix-blend-luminosity group-hover/avatar:mix-blend-normal group-hover/avatar:opacity-100 transition-all duration-700"
               />
+              <span className="holo-layer holo-r" style={{ backgroundImage: `url("${avatarImg}")` }} />
+              <span className="holo-layer holo-b" style={{ backgroundImage: `url("${avatarImg}")` }} />
+              <span className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(34,211,238,0.12)_50%)] bg-[size:100%_3px] pointer-events-none" />
             </div>
+
+            {/* Orbiting tech chips */}
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 26, ease: "linear" }}
+              className="absolute -inset-10 pointer-events-none"
+            >
+              {ORBIT.map((t, i) => {
+                const a = (i / ORBIT.length) * Math.PI * 2;
+                return (
+                  <div
+                    key={t}
+                    className="absolute -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${50 + 50 * Math.cos(a)}%`, top: `${50 + 50 * Math.sin(a)}%` }}
+                  >
+                    <motion.span
+                      animate={{ rotate: -360 }}
+                      transition={{ repeat: Infinity, duration: 26, ease: "linear" }}
+                      className="block px-2 py-0.5 text-[9px] font-mono font-bold tracking-widest bg-[#020617]/90 border"
+                      style={{
+                        color: ["#22d3ee", "#e879f9", "#facc15"][i % 3],
+                        borderColor: ["#22d3ee", "#e879f9", "#facc15"][i % 3] + "80",
+                        boxShadow: `0 0 10px ${["#22d3ee", "#e879f9", "#facc15"][i % 3]}55`,
+                      }}
+                    >
+                      {t}
+                    </motion.span>
+                  </div>
+                );
+              })}
+            </motion.div>
 
             {/* Floating Data Badge */}
             <motion.div
@@ -102,8 +147,11 @@ export default function AboutSection() {
               </div>
             </div>
             <h3 className="text-3xl sm:text-4xl font-black text-white mb-6 uppercase tracking-wider font-cyber">
-              Identity: <span className="text-gradient">Duc Anh</span>
+              Identity: <span className="text-gradient-hot">Duc Anh</span>
             </h3>
+            <div className="font-mono text-[10px] text-fuchsia-400/80 tracking-widest mb-2">
+              <ScrambleText text="> cat ./identity.txt" />
+            </div>
 
             <div className="relative bg-slate-900/40 border border-cyan-500/10 p-6 backdrop-blur-sm shadow-[inset_0_0_30px_rgba(0,0,0,0.4)]">
               {/* Target Brackets */}
@@ -121,6 +169,18 @@ export default function AboutSection() {
             </div>
           </div>
 
+          {/* Count-up stats */}
+          <div className="grid grid-cols-4 gap-2">
+            {STATS.map((st) => (
+              <TiltCard key={st.label} color={st.color} max={14} className="shine bg-[#0a1526]/80 border p-3 text-center" style={{ borderColor: st.color + "40" }}>
+                <div className="font-cyber font-black text-2xl sm:text-3xl" style={{ color: st.color, textShadow: `0 0 14px ${st.color}90` }}>
+                  <CountUp to={st.to} suffix={st.suffix} />
+                </div>
+                <div className="text-[7px] sm:text-[8px] font-mono tracking-[0.2em] text-slate-500 mt-1">{st.label}</div>
+              </TiltCard>
+            ))}
+          </div>
+
           {/* Contact info HUD */}
           <div className="grid sm:grid-cols-2 gap-3">
             {[
@@ -130,23 +190,22 @@ export default function AboutSection() {
               { icon: MapPin, text: "Hanoi", label: "GEO_LOC" },
               { icon: GraduationCap, text: "FPT Univ", label: "FACILITY" },
             ].map(({ icon: Icon, text, label }) => (
-              <div
+              <TiltCard
                 key={label}
-                className="group relative flex items-center gap-3 bg-[#0a1526] border border-white/5 p-2 px-3 overflow-hidden shadow-inner"
+                max={8}
+                className="shine group flex items-center gap-3 bg-[#0a1526] border border-white/5 hover:border-cyan-400/40 p-2 px-3 overflow-hidden shadow-inner transition-colors"
               >
                 <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-cyan-500/30 group-hover:bg-cyan-400 transition-colors shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
                 <div className="bg-slate-800/80 p-1.5 rounded border border-white/5">
                   <Icon className="w-3.5 h-3.5 text-cyan-400 drop-shadow-[0_0_3px_rgba(34,211,238,0.8)]" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[8px] text-slate-500 font-mono tracking-[0.2em]">
+                  <span className="text-[8px] text-slate-500 group-hover:text-fuchsia-400 font-mono tracking-[0.2em] transition-colors">
                     {label}
                   </span>
-                  <span className="text-xs text-slate-300 font-mono truncate">
-                    {text}
-                  </span>
+                  <ScrambleText text={text} trigger="hover" duration={400} className="text-xs text-slate-300 font-mono truncate" />
                 </div>
-              </div>
+              </TiltCard>
             ))}
           </div>
 
@@ -166,8 +225,9 @@ export default function AboutSection() {
                 "🎵 Listening to Music",
                 "🎮 Gaming",
               ].map((h) => (
-                <span
+                <motion.span
                   key={h}
+                  whileHover={{ y: -3, scale: 1.05 }}
                   className="text-[10px] px-5 py-2 bg-emerald-950/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-400 transition-all cursor-crosshair shadow-[inset_0_0_12px_rgba(16,185,129,0.1)] font-mono font-bold tracking-widest uppercase flex items-center gap-2"
                   style={{
                     clipPath:
@@ -175,7 +235,7 @@ export default function AboutSection() {
                   }}
                 >
                   {h}
-                </span>
+                </motion.span>
               ))}
             </div>
           </div>
