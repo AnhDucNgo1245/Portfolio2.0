@@ -1,5 +1,9 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 /*
  * Scroll-driven 3D companion.
@@ -157,6 +161,40 @@ function buildCar() {
   head.position.set(2.7, 0.02, 0);
   body.add(head);
 
+  /* headlight beam, swept on click */
+  const beamTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = 4;
+    c.height = 128;
+    const g = c.getContext("2d");
+    const grd = g.createLinearGradient(0, 0, 0, 128);
+    grd.addColorStop(0, "rgba(255,200,90,0)");
+    grd.addColorStop(1, "rgba(255,220,140,1)");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 4, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const beamPivot = new THREE.Group();
+  beamPivot.position.set(2.6, 0.02, 0);
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(1.5, 7, 24, 1, true),
+    new THREE.MeshBasicMaterial({
+      map: beamTex,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  beam.rotation.z = Math.PI / 2;
+  beam.position.x = 3.5;
+  beam.userData.noPick = true;
+  beamPivot.add(beam);
+  body.add(beamPivot);
+
   /* four ducted fans that tilt with motion */
   const fans = [];
   const ductGeo = new THREE.TorusGeometry(0.42, 0.09, 8, 28);
@@ -204,6 +242,7 @@ function buildCar() {
   );
   under.rotation.x = -Math.PI / 2;
   under.position.y = -1.1;
+  under.userData.noPick = true;
   root.add(under);
 
   const RAIN = 220;
@@ -220,11 +259,13 @@ function buildCar() {
     rainGeo,
     new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35, depthWrite: false })
   );
+  rain.userData.noPick = true;
   root.add(rain);
 
   root.scale.setScalar(0.85);
 
   let speed = 0;
+  let boostT = 0;
   return {
     root,
     lights: [
@@ -232,8 +273,18 @@ function buildCar() {
       [dirLight(new THREE.DirectionalLight(0xff4fd8, 2.2), -4, 3, -3)],
       [dirLight(new THREE.DirectionalLight(0x9be7ff, 2.4), 4, 5, 4)],
     ],
+    feetY: -0.95,
+    ringColor: 0x22d3ee,
+    boost() {
+      boostT = 1;
+    },
     update(t, dt, vel) {
-      speed = damp(speed, Math.min(Math.abs(vel), 3), 4, dt);
+      boostT = Math.max(0, boostT - dt);
+      const bk = Math.sin(Math.min(1, boostT) * Math.PI);
+      speed = damp(speed, Math.min(Math.abs(vel), 3) + bk * 3, 4, dt);
+      body.position.x = bk * 0.7;
+      beam.material.opacity = bk * 0.55;
+      beamPivot.rotation.y = Math.sin((1 - boostT) * Math.PI * 2) * 0.45;
       const dir = Math.sign(vel) || 1;
       body.position.y = Math.sin(t * 1.6) * 0.12;
       body.rotation.z = damp(body.rotation.z, -dir * speed * 0.12 + Math.sin(t * 0.9) * 0.03, 5, dt);
@@ -412,6 +463,7 @@ function buildMecha() {
     l.position.set(Math.cos(a) * 1.9, 1.2 + Math.random() * 1.5, Math.sin(a) * 1.9);
     speedLines.add(l);
   }
+  speedLines.traverse((o) => (o.userData.noPick = true));
   root.add(speedLines);
 
   root.position.y = -0.4;
@@ -436,12 +488,23 @@ function buildMecha() {
       hipR: [0.4, 0, 0.1], kneeR: [0.9, 0, 0], hipL: [-0.3, 0, -0.1], kneeL: [0.6, 0, 0],
       torso: [0.3, 0, 0], neck: [-0.25, 0, 0], saber: 0.6, fly: 1,
     }),
+    slashA: P({
+      shR: [-2.9, 0.3, -0.2], elR: [-0.7, 0, 0], shL: [-0.4, 0, 0.5], elL: [-1.3, 0, 0],
+      hipR: [-0.2, 0, 0.1], kneeR: [0.4, 0, 0], hipL: [0.3, 0, -0.1], torso: [-0.1, 0.45, 0], neck: [0, -0.2, 0], saber: 1,
+    }),
+    slashB: P({
+      shR: [-0.2, -0.4, -1.0], elR: [-0.1, 0, 0], shL: [0.3, 0, 0.6], elL: [-1.0, 0, 0],
+      hipR: [-0.7, 0, 0.1], kneeR: [0.9, 0, 0], hipL: [0.6, 0, -0.1], kneeL: [0.3, 0, 0],
+      torso: [0.25, -0.5, 0], neck: [-0.1, 0.35, 0], saber: 1,
+    }),
     victory: P({
       shR: [-3.0, 0, -0.15], elR: [-0.15, 0, 0], shL: [0.2, 0, 0.4], elL: [-1.6, 0, 0],
       hipR: [0, 0, 0.12], hipL: [0, 0, -0.12], torso: [-0.08, 0.1, 0], neck: [-0.3, 0, 0], saber: 0.3,
     }),
   };
   const cur = JSON.parse(JSON.stringify(POSES.idle));
+  let slashT = -1;
+  let landT = -1;
   const set = (g, v) => g.rotation.set(v[0], v[1], v[2]);
 
   return {
@@ -451,10 +514,41 @@ function buildMecha() {
       [dirLight(new THREE.DirectionalLight(0xffffff, 2.2), 3, 5, 5)],
     ],
     outlined,
+    feetY: -2.1,
+    ringColor: 0x111111,
+    forcePose: null,
+    slash() {
+      slashT = 0;
+    },
+    land() {
+      landT = 0;
+    },
     update(t, dt, vel, poseA, poseB, mix) {
-      const A = POSES[poseA] || POSES.idle;
-      const B = POSES[poseB] || A;
-      const k = 1 - Math.exp(-7 * dt);
+      let event = null;
+      let A = POSES[poseA] || POSES.idle;
+      let B = POSES[poseB] || A;
+      let rate = 7;
+      if (this.forcePose) {
+        A = B = POSES[this.forcePose];
+        rate = 10;
+      }
+      if (slashT >= 0) {
+        const before = slashT;
+        slashT += dt;
+        if (before < 0.2 && slashT >= 0.2) event = "slash";
+        A = B = slashT < 0.2 ? POSES.slashA : POSES.slashB;
+        rate = slashT < 0.2 ? 16 : 26;
+        if (slashT > 0.75) slashT = -1;
+      }
+      /* landing squash & stretch */
+      if (landT >= 0) {
+        landT += dt;
+        const q = Math.min(1, landT / 0.45);
+        const sq = Math.sin(q * Math.PI) * (1 - q) * 0.9;
+        root.scale.set(0.92 * (1 + sq * 0.35), 0.92 * (1 - sq * 0.4), 0.92 * (1 + sq * 0.35));
+        if (q >= 1) landT = -1;
+      }
+      const k = 1 - Math.exp(-rate * dt);
       for (const key of Object.keys(cur)) {
         if (Array.isArray(cur[key])) {
           for (let i = 0; i < 3; i++) cur[key][i] += (lerp(A[key][i], B[key][i], mix) - cur[key][i]) * k;
@@ -492,17 +586,23 @@ function buildMecha() {
         l.position.y = 3 - ((t * 6 + i * 0.7) % 5);
       });
       eyeGlow.material.opacity = 0.6 + Math.sin(t * 3) * 0.3;
+      return event;
     },
   };
 }
 
 /* ================================================================ SCENE */
-export function createMascot(canvas, { isManga, onFrame }) {
+const WIPE_EVENT = "da-theme-wipe";
+const NO_PICK =
+  'a, button, input, textarea, select, label, [role="button"], p, h1, h2, h3, h4, li, span, nav, header, .manga-panel, .card-sway';
+
+export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   const small = window.matchMedia("(max-width: 767px)").matches;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !small, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.75));
+  renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
@@ -515,17 +615,49 @@ export function createMascot(canvas, { isManga, onFrame }) {
   const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
 
+  /* neon bloom for the cyber car (skipped on phones) */
+  let composer = null;
+  if (!small) {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.3, 0.6));
+    composer.addPass(new OutputPass());
+  }
+
   const models = { cyber: buildCar(), manga: buildMecha() };
   const holder = new THREE.Group();
   scene.add(holder);
+  const pickables = {};
   for (const [name, m] of Object.entries(models)) {
     m.group = new THREE.Group();
     m.group.add(m.root);
     m.lights.forEach(([l]) => m.group.add(l));
     m.group.visible = false;
     holder.add(m.group);
-    m.name = name;
+    pickables[name] = [];
+    m.root.traverse((o) => {
+      let skip = false;
+      for (let p = o; p; p = p.parent) if (p.userData.noPick) skip = true;
+      if (o.isMesh && !skip) pickables[name].push(o);
+    });
   }
+
+  /* shockwave ring (car arrival / mecha landing) */
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1, 48),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  scene.add(ring);
+  let ringT = -1;
+  const pulseRing = (m) => {
+    ringT = 0;
+    ring.material.color.setHex(m.ringColor);
+    ring.material.blending = m === models.cyber ? THREE.AdditiveBlending : THREE.NormalBlending;
+    ring.material.needsUpdate = true;
+    ring.position.y = m.feetY;
+  };
 
   /* section anchors (document offsets), refreshed on resize / layout changes */
   let anchors = [];
@@ -541,8 +673,14 @@ export function createMascot(canvas, { isManga, onFrame }) {
 
   const resize = () => {
     const r = canvas.getBoundingClientRect();
-    renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height || 1;
+    const w = Math.round(canvas.clientWidth || r.width);
+    const h = Math.round(canvas.clientHeight || r.height);
+    renderer.setSize(w, h, false);
+    if (composer) {
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(w, h);
+    }
+    camera.aspect = w / h || 1;
     camera.updateProjectionMatrix();
   };
   resize();
@@ -560,26 +698,174 @@ export function createMascot(canvas, { isManga, onFrame }) {
     return i + smooth(Math.min(1, Math.max(0, (f - 0.65) / 0.35)));
   };
 
+  let theme = isManga() ? "manga" : "cyber";
+  const state = { x: 0.5, y: 0.8, s: 1, ry: 0, rx: 0, o: 0, spin: 0, dx: 0, dy: 0, top: false, hint: false, si: 0 };
+
+  /* ---------- pointer: hover, drag-to-spin, click actions ---------- */
   const mouse = { x: 0, y: 0 };
-  const onMouse = (e) => {
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let tr = null; // theme-change transition
+  let pending = null;
+  let hot = false;
+  let drag = null;
+  let userSpin = 0;
+  let spinVel = 0;
+  let interacted = false;
+  try {
+    interacted = localStorage.getItem("da-mascot-hint") === "1";
+  } catch {
+    /* ignore */
+  }
+
+  const hitTest = (e) => {
+    if (tr || state.o < 0.4) return false;
+    if (e.target && e.target.closest && e.target.closest(NO_PICK)) return false;
+    const r = canvas.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false;
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObjects(pickables[theme], false).length > 0;
+  };
+  const setHot = (v) => {
+    if (v === hot) return;
+    hot = v;
+    document.documentElement.classList.toggle("mascot-hot", v);
+  };
+  const centre = () => {
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width };
+  };
+  const markInteracted = () => {
+    if (interacted) return;
+    interacted = true;
+    try {
+      localStorage.setItem("da-mascot-hint", "1");
+    } catch {
+      /* ignore */
+    }
+  };
+  const act = () => {
+    markInteracted();
+    const m = models[theme];
+    if (theme === "cyber") {
+      m.boost();
+      onEvent && onEvent("boost", centre());
+    } else m.slash();
+  };
+
+  const onMove = (e) => {
     mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
     mouse.y = (e.clientY / window.innerHeight) * 2 - 1;
+    if (drag) {
+      const d = e.clientX - drag.lastX;
+      drag.lastX = e.clientX;
+      drag.total += Math.abs(d);
+      userSpin += d * 0.012;
+      spinVel = d * 0.012 * 60;
+      if (drag.total > 6) document.documentElement.classList.add("mascot-grabbing");
+    } else pending = e;
   };
-  window.addEventListener("pointermove", onMouse, { passive: true });
+  const onDown = (e) => {
+    if (e.button !== 0 || !hitTest(e)) return;
+    e.preventDefault();
+    drag = { lastX: e.clientX, total: 0 };
+    spinVel = 0;
+  };
+  const onUp = () => {
+    if (!drag) return;
+    if (drag.total <= 6) act();
+    else markInteracted();
+    drag = null;
+    document.documentElement.classList.remove("mascot-grabbing");
+  };
+  window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("pointerdown", onDown);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
 
-  const state = { x: 0.5, y: 0.8, s: 1, ry: 0, rx: 0, o: 0, spin: 0 };
+  /* ---------- theme change: old model flees, new one makes an entrance ---------- */
+  const onWipe = (e) => {
+    if (reduced) return;
+    tr = { t: 0, from: theme, to: e.detail === "light" ? "manga" : "cyber", arrived: false };
+    if (theme === "cyber") models.cyber.boost();
+    setHot(false);
+  };
+  window.addEventListener(WIPE_EVENT, onWipe);
+
+  const transition = (dt) => {
+    state.dx = 0;
+    state.dy = 0;
+    state.top = false;
+    state.force = null;
+    models.manga.forcePose = null;
+    if (!tr) return 0;
+    tr.t += dt;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let extraSpin = 0;
+    if (theme === tr.from && theme !== tr.to) {
+      /* exit: run ahead of the page wipe */
+      const p = Math.min(1, tr.t / 0.42);
+      state.top = true;
+      if (theme === "cyber") {
+        state.dx = p * p * 1.4 * vw;
+        state.dy = -p * p * 0.2 * vh;
+      } else {
+        models.manga.forcePose = "fly";
+        state.dy = -p * p * 1.3 * vh;
+      }
+      if (tr.t > 1) tr = null;
+    } else if (theme === tr.to) {
+      const p = (tr.t - 0.95) / 0.5;
+      if (p < 0) {
+        state.force = 0;
+      } else if (theme === "manga") {
+        const q = Math.min(1, p);
+        models.manga.forcePose = q < 0.85 ? "fly" : null;
+        state.dy = -(1 - q * q) * 1.1 * vh;
+        if (q >= 1 && !tr.arrived) {
+          tr.arrived = true;
+          models.manga.land();
+          pulseRing(models.manga);
+          onEvent && onEvent("land", centre());
+        }
+      } else {
+        const q = Math.min(1, p);
+        const e = 1 - Math.pow(1 - q, 3);
+        state.dx = -(1 - e) * 1.2 * vw;
+        state.dy = -Math.sin(q * Math.PI) * 0.12 * vh;
+        extraSpin = (1 - e) * Math.PI;
+        if (q >= 1 && !tr.arrived) {
+          tr.arrived = true;
+          onEvent && onEvent("arrive", centre());
+        }
+      }
+      if (tr.t > 2.2) tr = null;
+    } else if (tr.t > 2.5) tr = null;
+    return extraSpin;
+  };
+
+  /* ---------- main loop ---------- */
   let lastScroll = window.scrollY;
   let vel = 0;
-  let theme = isManga() ? "manga" : "cyber";
   let raf = 0;
   let last = performance.now();
   let t = 0;
   let running = false;
+  let slowT = 0.016;
+  const started = performance.now();
 
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    /* adaptive quality: drop the bloom pass on machines that can't keep up */
+    slowT = damp(slowT, dt, 1.5, dt);
+    if (composer && theme === "cyber" && now - started > 4000 && slowT > 0.024) {
+      composer.dispose();
+      composer = null;
+    }
     t += reduced ? dt * 0.3 : dt;
 
     const m = models[theme];
@@ -610,12 +896,41 @@ export function createMascot(canvas, { isManga, onFrame }) {
     state.o = damp(state.o, lerp(A.o, B.o, f), 5, dt);
     state.spin += vel * dt * (theme === "cyber" ? 0.6 : 0.35);
     state.spin = damp(state.spin, 0, 1.2, dt);
+    state.si = si;
 
-    holder.rotation.y = state.ry + state.spin + mouse.x * 0.25 + (reduced ? 0 : Math.sin(t * 0.4) * 0.08);
+    const extraSpin = transition(dt);
+
+    /* drag spin with inertia, settling on the nearest full turn */
+    if (!drag) {
+      spinVel *= Math.exp(-3 * dt);
+      userSpin += spinVel * dt;
+      if (Math.abs(spinVel) < 0.6) userSpin = damp(userSpin, Math.round(userSpin / (Math.PI * 2)) * Math.PI * 2, 2.5, dt);
+    }
+
+    holder.rotation.y =
+      state.ry + state.spin + userSpin + extraSpin + mouse.x * 0.25 + (reduced ? 0 : Math.sin(t * 0.4) * 0.08);
     holder.rotation.x = state.rx + mouse.y * 0.08;
 
-    m.update(t, dt, reduced ? 0 : vel, A.pose, B.pose, f);
-    renderer.render(scene, camera);
+    const ev = m.update(t, dt, reduced ? 0 : vel, A.pose, B.pose, f);
+    if (ev === "slash") onEvent && onEvent("slash", centre());
+
+    if (ringT >= 0) {
+      ringT += dt;
+      const q = Math.min(1, ringT / 0.6);
+      ring.scale.setScalar(0.4 + q * 3.2);
+      ring.material.opacity = (1 - q) * 0.9;
+      if (q >= 1) ringT = -1;
+    }
+    ring.visible = ringT >= 0;
+
+    if (pending) {
+      setHot(hitTest(pending));
+      pending = null;
+    }
+    state.hint = !interacted && !tr && si < 0.4;
+
+    if (composer && theme === "cyber") composer.render();
+    else renderer.render(scene, camera);
     onFrame && onFrame(state);
   };
 
@@ -642,8 +957,13 @@ export function createMascot(canvas, { isManga, onFrame }) {
       stop();
       ro.disconnect();
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onMouse);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener(WIPE_EVENT, onWipe);
       document.removeEventListener("visibilitychange", onVis);
+      document.documentElement.classList.remove("mascot-hot", "mascot-grabbing");
       scene.traverse((o) => {
         o.geometry && o.geometry.dispose();
         if (o.material) {
@@ -652,6 +972,7 @@ export function createMascot(canvas, { isManga, onFrame }) {
         }
       });
       envMap.dispose();
+      composer && composer.dispose();
       renderer.dispose();
     },
   };

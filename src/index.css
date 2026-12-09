@@ -870,3 +870,15 @@ html.theme-light .chron-legend span { font-weight: 700; }
 .scroll-mascot { width: min(34vw, 500px); height: min(34vw, 500px); transform-origin: 50% 50%; transition: opacity 0.3s; }
 html.theme-light .scroll-mascot { filter: drop-shadow(6px 6px 0 rgba(17, 17, 17, 0.18)); }
 @media (max-width: 767px) { .scroll-mascot { width: 240px; height: 240px; } .scroll-mascot canvas { opacity: 0.55; } }
+.mascot-hint { color: #22d3ee; border-color: rgba(34, 211, 238, 0.45); background: rgba(2, 6, 23, 0.7); }
+html.theme-light .mascot-hint { color: #111; border: 2px solid #111; background: #ffd400; font-weight: 700; box-shadow: 3px 3px 0 #111; }
+html.mascot-hot, html.mascot-hot * { cursor: grab !important; }
+html.mascot-grabbing, html.mascot-grabbing * { cursor: grabbing !important; user-select: none; }
+html.impact-shake .od-target, html.theme-light.impact-shake .od-target, html.impact-shake .scroll-mascot canvas { animation: shake 0.4s steps(6) !important; }
+@media (max-width: 767px) { .mascot-hint { display: none; } }
+.scroll-mascot canvas {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
