@@ -67,6 +67,66 @@ function Burst({ fx }) {
         </motion.div>
       </>
     );
+  if (type === "scan" && fx.rect) {
+    const r = fx.rect;
+    const corner = "absolute w-5 h-5 border-[#22d3ee]";
+    return (
+      <motion.div
+        className="fixed z-[10006] pointer-events-none"
+        style={{ left: r.left - 8, top: r.top - 8, width: r.width + 16, height: r.height + 16, filter: "drop-shadow(0 0 6px #22d3ee)" }}
+        initial={{ opacity: 0, scale: 1.08 }}
+        animate={{ opacity: [0, 1, 1, 0], scale: [1.08, 1, 1, 1] }}
+        transition={{ duration: 1.6, times: [0, 0.15, 0.8, 1] }}
+      >
+        <span className={`${corner} left-0 top-0 border-l-2 border-t-2`} />
+        <span className={`${corner} right-0 top-0 border-r-2 border-t-2`} />
+        <span className={`${corner} left-0 bottom-0 border-l-2 border-b-2`} />
+        <span className={`${corner} right-0 bottom-0 border-r-2 border-b-2`} />
+        <span className="absolute -top-6 left-0 font-mono text-[10px] tracking-[0.3em] text-[#22d3ee] bg-[#020617]/80 px-2 py-0.5">
+          ◢ TARGET LOCKED
+        </span>
+      </motion.div>
+    );
+  }
+  if (type === "point" && fx.rect) {
+    const r = fx.rect;
+    const right = x > r.left + r.width / 2;
+    return (
+      <motion.div
+        className="fixed z-[10007] pointer-events-none"
+        style={{ left: right ? r.left + r.width - 150 : r.left - 10, top: r.top - 46 }}
+        initial={{ scale: 0, rotate: right ? 14 : -14 }}
+        animate={{ scale: [0, 1.2, 1, 1], opacity: [1, 1, 1, 0] }}
+        transition={{ duration: 1.2, times: [0, 0.18, 0.8, 1] }}
+      >
+        <Sfx text="ビシッ!" className="text-5xl" />
+      </motion.div>
+    );
+  }
+  if (type === "cheer")
+    return document.documentElement.classList.contains("theme-light") ? (
+      <motion.div
+        className="fixed z-[10007] pointer-events-none"
+        style={{ left: x - 110, top: y - size * 0.62 }}
+        initial={{ scale: 0, rotate: -10 }}
+        animate={{ scale: [0, 1.15, 1, 1], opacity: [1, 1, 1, 0] }}
+        transition={{ duration: 1.5, times: [0, 0.15, 0.8, 1] }}
+      >
+        <Starburst className="w-[220px] h-[120px]" points={12} strokeWidth={3}>
+          <Sfx text="キラーン!" className="text-4xl" color="#1f4fd8" />
+        </Starburst>
+      </motion.div>
+    ) : (
+      <motion.div
+        className="fixed z-[10007] pointer-events-none font-cyber font-black text-xs tracking-[0.3em] whitespace-nowrap px-3 py-1.5 border"
+        style={{ left: x - 120, top: y - size * 0.42, color: "#ffd400", borderColor: "#ffd400", background: "rgba(2,6,23,0.8)", textShadow: "0 0 10px #ffd400" }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: [0, 1, 1, 0], y: [10, 0, 0, -10] }}
+        transition={{ duration: 1.8, times: [0, 0.12, 0.8, 1] }}
+      >
+        ★ ACHIEVEMENT UNLOCKED
+      </motion.div>
+    );
   if (type === "boost" || type === "arrive")
     return (
       <>
@@ -130,7 +190,7 @@ export default function ScrollMascot() {
     const onEvent = (type, pos) => {
       const id = Math.random();
       setFx((list) => [...list.slice(-3), { id, type, ...pos }]);
-      timers.push(setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), 1300));
+      timers.push(setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), 1900));
       if (type === "land" || type === "slash") {
         document.documentElement.classList.add("impact-shake");
         timers.push(setTimeout(() => document.documentElement.classList.remove("impact-shake"), 420));
@@ -149,7 +209,7 @@ export default function ScrollMascot() {
             const y = s.y * window.innerHeight - size / 2 + s.dy;
             el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.s.toFixed(3)})`;
             el.style.opacity = (s.force ?? s.o).toFixed(3);
-            el.style.zIndex = s.top ? "10006" : "5";
+            el.style.zIndex = s.top ? "10006" : s.front ? "20" : "5";
             if (hint.current) hint.current.style.opacity = s.hint ? "1" : "0";
           },
         });

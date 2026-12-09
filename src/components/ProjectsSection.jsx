@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Monitor, Smartphone, Gamepad2, Crown } from 'lucide-react'
 import { PROJECTS, PROJECT_FILTERS, SELECT_PROJECT_EVENT, hasLive, hasCode } from '../data/projects'
+import { mascotFocus } from './three/mascotBus'
 import SectionWrapper from './SectionWrapper'
 import ScrambleText from './fx/ScrambleText'
 import TiltCard from './fx/TiltCard'
@@ -301,6 +302,17 @@ export default function ProjectsSection() {
   }, [])
 
   const active = PROJECTS[selectedIndex]
+
+  // the 3D companion points at / scans the newly picked project
+  const firstPick = useRef(true)
+  useEffect(() => {
+    if (firstPick.current) {
+      firstPick.current = false
+      return
+    }
+    const t = setTimeout(() => mascotFocus(rootRef.current?.querySelector('.spotlight')), 120)
+    return () => clearTimeout(t)
+  }, [selectedIndex])
 
   return (
     <SectionWrapper id="projects" title="MY PROJECTS" subtitle="combat_logs">

@@ -37,6 +37,28 @@ const KEYS = {
 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* Manga shading: hard light/shadow split with a 45° screentone in the shadows. */
+const TONE_DPR = { value: 1 };
+const HALFTONE = /* glsl */ `
+#if NUM_DIR_LIGHTS > 0
+{
+  vec3 base = diffuseColor.rgb;
+  float ndl = dot(normalize(normal), directionalLights[0].direction);
+  vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * gl_FragCoord.xy / (4.5 * uDpr);
+  float d = length(fract(q) - 0.5);
+  float dark = clamp(0.3 - ndl, 0.0, 1.0);
+  float radius = 0.16 + dark * 0.36;
+  float dotMask = 1.0 - smoothstep(radius - 0.07, radius + 0.07, d);
+  vec3 shade = base * 0.74;
+  vec3 ink = mix(base * 0.22, vec3(0.015), 0.35);
+  vec3 col = mix(shade, ink, dotMask);
+  float lit = smoothstep(0.22, 0.3, ndl);
+  outgoingLight = mix(col, base, lit);
+}
+#endif
+`;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -266,6 +288,7 @@ function buildCar() {
 
   let speed = 0;
   let boostT = 0;
+  let alertT = 0;
   return {
     root,
     lights: [
@@ -275,26 +298,36 @@ function buildCar() {
     ],
     feetY: -0.95,
     ringColor: 0x22d3ee,
+    scanW: 0,
+    scanPitch: 0,
     boost() {
       boostT = 1;
+    },
+    alert() {
+      alertT = 2.2;
     },
     update(t, dt, vel) {
       boostT = Math.max(0, boostT - dt);
       const bk = Math.sin(Math.min(1, boostT) * Math.PI);
       speed = damp(speed, Math.min(Math.abs(vel), 3) + bk * 3, 4, dt);
       body.position.x = bk * 0.7;
-      beam.material.opacity = bk * 0.55;
-      beamPivot.rotation.y = Math.sin((1 - boostT) * Math.PI * 2) * 0.45;
+      alertT = Math.max(0, alertT - dt);
+      const sw = this.scanW;
+      beam.material.opacity = Math.max(bk * 0.55, sw * 0.42);
+      beamPivot.rotation.y = boostT > 0 ? Math.sin((1 - boostT) * Math.PI * 2) * 0.45 : Math.sin(t * 3) * 0.12 * sw;
       const dir = Math.sign(vel) || 1;
       body.position.y = Math.sin(t * 1.6) * 0.12;
-      body.rotation.z = damp(body.rotation.z, -dir * speed * 0.12 + Math.sin(t * 0.9) * 0.03, 5, dt);
+      body.rotation.z = damp(body.rotation.z, -dir * speed * 0.12 + Math.sin(t * 0.9) * 0.03 + this.scanPitch * sw, 5, dt);
       body.rotation.x = damp(body.rotation.x, dir * speed * 0.18 + Math.sin(t * 1.3) * 0.025, 5, dt);
       fans.forEach((f, i) => {
         f.rotor.rotation.y += dt * (18 + speed * 30) * (i % 2 ? 1 : -1);
         f.pivot.rotation.z = damp(f.pivot.rotation.z, -dir * speed * 0.35, 5, dt);
         f.jet.scale.setScalar(0.9 + speed * 0.5 + Math.sin(t * 30 + i) * 0.08);
       });
-      const blink = Math.sin(t * 9) > 0;
+      const blink = Math.sin(t * (alertT > 0 ? 26 : 9)) > 0;
+      const siren = alertT > 0 ? 2.2 : 1.4;
+      glowR.scale.setScalar(siren);
+      glowB.scale.setScalar(siren);
       glowR.visible = strobeR.visible = blink;
       glowB.visible = strobeB.visible = !blink;
       under.material.opacity = 0.75 + Math.sin(t * 2.2) * 0.25;
@@ -318,7 +351,16 @@ function buildMecha() {
   const grad = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1);
   grad.minFilter = grad.magFilter = THREE.NearestFilter;
   grad.needsUpdate = true;
-  const toon = (c) => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+  const toon = (c) => {
+    const m = new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+    m.toneMapped = false;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uDpr = TONE_DPR;
+      sh.fragmentShader = "uniform float uDpr;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", HALFTONE + "\n#include <opaque_fragment>");
+    };
+    m.customProgramCacheKey = () => "manga-halftone";
+    return m;
+  };
   const WHITE = toon(0xf4f4f0);
   const BLUE = toon(0x1f4fd8);
   const RED = toon(0xe0182d);
@@ -327,15 +369,20 @@ function buildMecha() {
   const DARK = toon(0x23262d);
   const EYE = new THREE.MeshBasicMaterial({ color: 0x3dff8a });
   const INK = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide });
+  const EDGE = new THREE.LineBasicMaterial({ color: 0x111111 });
 
   const outlined = [];
-  /* box with an ink outline (inverted hull, scaled by a constant world thickness) */
+  /* box with an ink outline: a thick silhouette (inverted hull, heavier on big parts)
+     plus thin panel lines on every edge, like a pen-and-ink drawing */
   const part = (w, h, d, mat, x = 0, y = 0, z = 0, parent) => {
     const m = box(w, h, d, mat, x, y, z);
     const ink = new THREE.Mesh(m.geometry, INK);
-    const t = 0.05;
+    const t = 0.03 + 0.045 * Math.min(1, Math.max(w, h, d) / 1.1);
     ink.scale.set((w + t) / w, (h + t) / h, (d + t) / d);
-    m.add(ink);
+    ink.userData.noPick = true;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), EDGE);
+    edges.userData.noPick = true;
+    m.add(ink, edges);
     outlined.push(ink);
     parent && parent.add(m);
     return m;
@@ -497,6 +544,14 @@ function buildMecha() {
       hipR: [-0.7, 0, 0.1], kneeR: [0.9, 0, 0], hipL: [0.6, 0, -0.1], kneeL: [0.3, 0, 0],
       torso: [0.25, -0.5, 0], neck: [-0.1, 0.35, 0], saber: 1,
     }),
+    pointR: P({
+      shR: [-0.15, 0, 1.45], elR: [-0.05, 0, 0], shL: [0.1, 0, 0.2], elL: [-0.6, 0, 0],
+      torso: [0, 0.25, 0], neck: [0, 0.45, 0], hipR: [-0.1, 0, 0.12], hipL: [0.1, 0, -0.05], saber: 0,
+    }),
+    pointL: P({
+      shL: [-0.15, 0, -1.45], elL: [-0.05, 0, 0], shR: [0.1, 0, -0.2], elR: [-0.6, 0, 0],
+      torso: [0, -0.25, 0], neck: [0, -0.45, 0], hipL: [-0.1, 0, -0.12], hipR: [0.1, 0, 0.05], saber: 0.15,
+    }),
     victory: P({
       shR: [-3.0, 0, -0.15], elR: [-0.15, 0, 0], shL: [0.2, 0, 0.4], elL: [-1.6, 0, 0],
       hipR: [0, 0, 0.12], hipL: [0, 0, -0.12], torso: [-0.08, 0.1, 0], neck: [-0.3, 0, 0], saber: 0.3,
@@ -505,6 +560,7 @@ function buildMecha() {
   const cur = JSON.parse(JSON.stringify(POSES.idle));
   let slashT = -1;
   let landT = -1;
+  let cheerT = -1;
   const set = (g, v) => g.rotation.set(v[0], v[1], v[2]);
 
   return {
@@ -523,11 +579,20 @@ function buildMecha() {
     land() {
       landT = 0;
     },
+    cheer() {
+      cheerT = 0;
+    },
+    look: { x: 0, y: 0 },
     update(t, dt, vel, poseA, poseB, mix) {
       let event = null;
       let A = POSES[poseA] || POSES.idle;
       let B = POSES[poseB] || A;
       let rate = 7;
+      if (cheerT >= 0) {
+        cheerT += dt;
+        if (cheerT > 1.4) cheerT = -1;
+        else A = B = POSES.victory;
+      }
       if (this.forcePose) {
         A = B = POSES[this.forcePose];
         rate = 10;
@@ -565,6 +630,8 @@ function buildMecha() {
       set(legs[-1].knee, cur.kneeL);
       set(torso, [cur.torso[0] + breathe, cur.torso[1], cur.torso[2]]);
       set(neck, cur.neck);
+      neck.rotation.y += this.look.x * 0.55;
+      neck.rotation.x += this.look.y * 0.3;
       legs[1].ankle.rotation.x = -cur.kneeR[0] * 0.4;
       legs[-1].ankle.rotation.x = -cur.kneeL[0] * 0.4;
       arms[1].sh.rotation.x += Math.sin(t * 2) * 0.04;
@@ -579,7 +646,9 @@ function buildMecha() {
 
       /* hover / fly */
       const speed = Math.min(Math.abs(vel), 3);
-      hips.position.y = Math.sin(t * 1.8) * (0.04 + cur.fly * 0.1);
+      hips.position.y =
+        Math.sin(t * 1.8) * (0.04 + cur.fly * 0.1) +
+        (cheerT >= 0 ? Math.abs(Math.sin(cheerT * Math.PI * 2.2)) * 0.4 * (1 - cheerT / 1.4) : 0);
       flames.forEach((f, i) => f.scale.setScalar(0.35 + cur.fly * 0.9 + speed * 0.25 + Math.sin(t * 35 + i) * 0.08));
       lineMat.opacity = Math.min(0.8, cur.fly * 0.5 + speed * 0.25);
       speedLines.children.forEach((l, i) => {
@@ -605,6 +674,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  TONE_DPR.value = renderer.getPixelRatio();
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
@@ -702,7 +772,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   const state = { x: 0.5, y: 0.8, s: 1, ry: 0, rx: 0, o: 0, spin: 0, dx: 0, dy: 0, top: false, hint: false, si: 0 };
 
   /* ---------- pointer: hover, drag-to-spin, click actions ---------- */
-  const mouse = { x: 0, y: 0 };
+  const mouse = { x: 0, y: 0, cx: -1, cy: -1 };
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let tr = null; // theme-change transition
@@ -757,6 +827,8 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   const onMove = (e) => {
     mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
     mouse.y = (e.clientY / window.innerHeight) * 2 - 1;
+    mouse.cx = e.clientX;
+    mouse.cy = e.clientY;
     if (drag) {
       const d = e.clientX - drag.lastX;
       drag.lastX = e.clientX;
@@ -792,6 +864,32 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
     setHot(false);
   };
   window.addEventListener(WIPE_EVENT, onWipe);
+
+  /* ---------- reacting to the page (project picked, skill hovered) ---------- */
+  let focus = null;
+  let lastPeek = 0;
+  const onFocus = (e) => {
+    const { type, el } = e.detail || {};
+    if (tr || drag || !el || state.o < 0.4) return;
+    const now = performance.now();
+    if (type === "peek" && (now - lastPeek < 900 || (focus && focus.type === "focus"))) return;
+    if (type === "peek") lastPeek = now;
+    const r = el.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    const tx = r.left + r.width / 2;
+    const ty = r.top + r.height / 2;
+    const cx = c.left + c.width / 2;
+    const cy = c.top + c.height / 2;
+    focus = {
+      type,
+      t: 0,
+      dur: type === "focus" ? 1.9 : 1.2,
+      dir: tx >= cx ? 1 : -1,
+      pitch: clamp((cy - ty) / window.innerHeight, -0.6, 0.6),
+    };
+    if (type === "focus" && onEvent) onEvent(theme === "cyber" ? "scan" : "point", { ...centre(), rect: { left: r.left, top: r.top, width: r.width, height: r.height } });
+  };
+  window.addEventListener("da-mascot", onFocus);
 
   const transition = (dt) => {
     state.dx = 0;
@@ -854,6 +952,8 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   let t = 0;
   let running = false;
   let slowT = 0.016;
+  let lastSec = -1;
+  let lastCheer = -1e9;
   const started = performance.now();
 
   const frame = (now) => {
@@ -900,6 +1000,29 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
 
     const extraSpin = transition(dt);
 
+    /* cheer once each time the achievements section comes into view */
+    /* wait until the model has actually arrived in the section before celebrating */
+    const near = Math.round(si);
+    const settled = Math.abs(si - near) < 0.02 && Math.abs(state.x - keys[near].x) < 0.03 && Math.abs(state.y - keys[near].y) < 0.04;
+    const sec = settled ? near : lastSec;
+    if (sec !== lastSec) {
+      if (sec === 4 && !tr && now - lastCheer > 3000) {
+        lastCheer = now;
+        if (theme === "cyber") models.cyber.alert();
+        else models.manga.cheer();
+        onEvent && onEvent("cheer", centre());
+      }
+      lastSec = sec;
+    }
+
+    /* focus envelope: ease in, hold, ease out */
+    let fw = 0;
+    if (focus) {
+      focus.t += dt;
+      fw = smooth(clamp(focus.t / 0.25, 0, 1)) * smooth(clamp((focus.dur - focus.t) / 0.4, 0, 1));
+      if (focus.t >= focus.dur) focus = null;
+    }
+
     /* drag spin with inertia, settling on the nearest full turn */
     if (!drag) {
       spinVel *= Math.exp(-3 * dt);
@@ -907,9 +1030,34 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
       if (Math.abs(spinVel) < 0.6) userSpin = damp(userSpin, Math.round(userSpin / (Math.PI * 2)) * Math.PI * 2, 2.5, dt);
     }
 
-    holder.rotation.y =
-      state.ry + state.spin + userSpin + extraSpin + mouse.x * 0.25 + (reduced ? 0 : Math.sin(t * 0.4) * 0.08);
+    let yaw = state.ry + state.spin + userSpin + extraSpin + mouse.x * 0.25 + (reduced ? 0 : Math.sin(t * 0.4) * 0.08);
+    if (focus) {
+      /* turn toward the target: the car points its nose, the mecha squares up to the screen */
+      let want = theme === "cyber" ? (focus.dir > 0 ? -0.35 : Math.PI + 0.35) : focus.dir * 0.3;
+      want += Math.round((yaw - want) / (Math.PI * 2)) * Math.PI * 2;
+      yaw = lerp(yaw, want, fw);
+    }
+    holder.rotation.y = yaw;
+    state.front = theme === "manga" && !!focus && focus.type === "focus";
     holder.rotation.x = state.rx + mouse.y * 0.08;
+
+    if (theme === "cyber") {
+      models.cyber.scanW = focus ? fw * (focus.type === "focus" ? 1 : 0.6) : 0;
+      models.cyber.scanPitch = focus ? focus.pitch * 0.6 : 0;
+    } else {
+      const mm = models.manga;
+      if (focus && focus.type === "focus" && focus.t < focus.dur - 0.35 && !mm.forcePose) mm.forcePose = focus.dir > 0 ? "pointR" : "pointL";
+      /* head follows the cursor (or the focused element) */
+      const c = canvas.getBoundingClientRect();
+      let lx = mouse.cx < 0 ? 0 : clamp((mouse.cx - (c.left + c.width / 2)) / (window.innerWidth * 0.4), -1, 1);
+      let ly = mouse.cy < 0 ? 0 : clamp((mouse.cy - (c.top + c.height * 0.3)) / (window.innerHeight * 0.5), -1, 1);
+      if (focus) {
+        lx = lerp(lx, focus.dir * 0.4, fw);
+        ly = lerp(ly, -focus.pitch, fw);
+      }
+      mm.look.x = damp(mm.look.x, lx, 6, dt);
+      mm.look.y = damp(mm.look.y, ly, 6, dt);
+    }
 
     const ev = m.update(t, dt, reduced ? 0 : vel, A.pose, B.pose, f);
     if (ev === "slash") onEvent && onEvent("slash", centre());
@@ -962,6 +1110,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener(WIPE_EVENT, onWipe);
+      window.removeEventListener("da-mascot", onFocus);
       document.removeEventListener("visibilitychange", onVis);
       document.documentElement.classList.remove("mascot-hot", "mascot-grabbing");
       scene.traverse((o) => {

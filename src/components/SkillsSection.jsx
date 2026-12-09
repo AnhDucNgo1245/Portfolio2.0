@@ -7,6 +7,7 @@ import { CountUp } from './fx/misc'
 import { Monitor, Smartphone, Gamepad2 } from 'lucide-react'
 import { PROJECTS, openProject } from '../data/projects'
 import IconCard from './fx/IconCard'
+import { mascotFocus } from './three/mascotBus'
 import { BracesIcon, BrowserIcon, ServerIcon, WrenchIcon } from './projects/FilterIcons'
 
 const KIND_ICON = { web: Monitor, mobile: Smartphone, game: Gamepad2 }
@@ -153,7 +154,12 @@ function ProjectStrip({ skill }) {
 function SkillCard({ skill, i }) {
   const n = skill.projects.length
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: i * 0.08 }}
+      onMouseEnter={(e) => mascotFocus(e.currentTarget, 'peek')}
+    >
       <TiltCard
         color={skill.color}
         max={6}
