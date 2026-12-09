@@ -526,7 +526,7 @@ function Footer() {
 
         <p className="dark-only text-slate-600 text-[10px] font-mono tracking-[0.3em] uppercase mb-2">psst… try ↑ ↑ ↓ ↓ ← → ← → B A</p>
         <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-2">
-          © 2025 Ngo Duc Anh · {manga ? "Manga Edition" : "Cyber-Swordcraft Edition"}
+          © 2026 Ngo Duc Anh · {manga ? "Manga Edition" : "Cyber-Swordcraft Edition"}
         </p>
         <p className="model-credit text-slate-600 text-[10px] font-mono pb-10">
           3D mecha model{" "}

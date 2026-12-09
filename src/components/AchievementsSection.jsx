@@ -8,13 +8,15 @@ import { useManga } from './fx/theme'
 import { Starburst } from './manga/MangaFx'
 
 const ACHIEVEMENTS = [
+  { year: 2026, name: '2nd Runner-up – Microsoft AI4A Hackathon', type: 'comp' },
+  { year: 2026, name: 'Top 20 – TIMELESS JOURNEY 2026: Chạm Phách', type: 'comp' },
   { year: 2025, name: 'Top 8 – Startup Olympics 2025 (NEU)', type: 'comp' },
   { year: 2024, name: 'Top 7 – CodeFest 2024 (JSClub – FPT University)', type: 'comp' },
-  { year: 2023, name: 'IELTS 6.0 Certificate', type: 'cert' },
+  { year: 2023, name: 'IELTS 6.5 Certificate', type: 'cert' },
   { year: 2018, name: 'Encouragement Award – AMC Australia', type: 'award' },
   { year: 2018, name: 'Encouragement Award – City-level Physics', type: 'award' },
   { year: 2018, name: '3rd Prize – City-level Scientific Research', type: 'award' },
-  { year: 2018, name: 'Excellent Student – Lao Cai City', type: 'award' },
+  { year: 2017, name: 'Encouragement Award – City-level English', type: 'award' },
   { year: 2017, name: 'Encouragement Award – Computer Programming', type: 'award' },
   { year: 2017, name: 'Encouragement Award – AMC Australia', type: 'award' },
   { year: 2016, name: 'Encouragement Award – AMC Australia', type: 'award' },
@@ -22,9 +24,10 @@ const ACHIEVEMENTS = [
 
 // The three headline results, with their real rank / score
 const FEATURED = [
+  { rank: '2ND', title: 'AI4A Hackathon', year: 2026, org: 'Microsoft · 2nd Runner-up', type: 'comp', color: '#4ade80' },
   { rank: 'TOP 8', title: 'Startup Olympics', year: 2025, org: 'National Economics University (NEU)', type: 'comp', color: '#facc15' },
   { rank: 'TOP 7', title: 'CodeFest', year: 2024, org: 'JSClub · FPT University', type: 'comp', color: '#22d3ee' },
-  { rank: '6.0', title: 'IELTS', year: 2023, org: 'English proficiency certificate', type: 'cert', color: '#e879f9' },
+  { rank: '6.5', title: 'IELTS', year: 2023, org: 'English proficiency certificate', type: 'cert', color: '#e879f9' },
 ]
 
 const TYPES = {
@@ -58,7 +61,7 @@ function FameCard({ f, i, manga }) {
           {manga && <span className="hanko absolute top-3 right-3 rotate-[-12deg]">達成</span>}
           <div className="relative mb-3">
             {manga ? (
-              <Starburst className="w-40 h-28" points={16} strokeWidth={2.5} fill={['#ffd400', '#7dd3fc', '#fda4af'][i]}>
+              <Starburst className="w-40 h-28" points={16} strokeWidth={2.5} fill={['#86efac', '#ffd400', '#7dd3fc', '#fda4af'][i]}>
                 <span className="font-manga text-5xl text-[#111]">{f.rank}</span>
               </Starburst>
             ) : (
@@ -164,7 +167,7 @@ export default function AchievementsSection() {
           <span className="font-cyber font-black text-sm tracking-[0.3em] text-yellow-300 whitespace-nowrap">★ HALL OF FAME</span>
           <span className="flex-1 h-px bg-gradient-to-r from-yellow-300/60 to-transparent" />
         </div>
-        <div className="grid md:grid-cols-3 gap-6 mb-20 [perspective:1000px]">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-20 [perspective:1000px]">
           {FEATURED.map((f, i) => (
             <FameCard key={f.title} f={f} i={i} manga={manga} />
           ))}

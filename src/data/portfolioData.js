@@ -20,7 +20,7 @@ export const portfolioData = {
   skills: {
     technical: ["Java", "C/C++", "JavaScript", "NodeJS", "ReactJS", "CSS", "Tailwind", "Unity - C#"],
     languages: [
-      { name: "Tiếng Anh", level: "Thành thạo (IELTS 6.0)" },
+      { name: "Tiếng Anh", level: "Thành thạo (IELTS 6.5)" },
       { name: "Tiếng Nhật", level: "Đang học" }
     ],
     details: [
@@ -87,7 +87,7 @@ export const portfolioData = {
     }
   ],
   achievements: [
-    { year: "2023", name: "IELTS 6.0 - Chứng chỉ tiếng Anh quốc tế." },
+    { year: "2023", name: "IELTS 6.5 - Chứng chỉ tiếng Anh quốc tế." },
     { year: "2018", name: "Học sinh giỏi cấp thành phố - Lào Cai" },
     { year: "2018", name: "Giải 3 nghiên cứu khoa học cấp thành phố" },
     { year: "2018", name: "Giải Khuyến Khích học sinh giỏi Vật lý cấp thành phố" },

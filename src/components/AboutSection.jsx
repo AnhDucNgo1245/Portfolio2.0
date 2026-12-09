@@ -10,8 +10,8 @@ const ORBIT = ["JAVA", "REACT", "NODE", "UNITY", "C#", "SQL"];
 const STATS = [
   { to: 2, suffix: "+", label: "YEARS_CODING", color: "#22d3ee" },
   { to: 9, suffix: "", label: "MISSIONS", color: "#e879f9" },
-  { to: 10, suffix: "", label: "AWARDS", color: "#facc15" },
-  { to: 6, suffix: ".0", label: "IELTS", color: "#a3e635" },
+  { to: 12, suffix: "", label: "AWARDS", color: "#facc15" },
+  { to: 6, suffix: ".5", label: "IELTS", color: "#a3e635" },
 ];
 import avatarImg from "../assets/avt-about.webp";
 
@@ -169,7 +169,7 @@ export default function AboutSection() {
               <p className="text-slate-300 leading-relaxed font-sans text-sm sm:text-base relative z-10">
                 Sophomore Software Engineer at <span className="text-white font-bold tracking-wide">FPT University</span>. 
                 I specialize in high-performance Fullstack Web and immersive Game development. 
-                Equipped with <span className="text-cyan-400 font-mono">IELTS 6.0</span> proficiency and currently 
+                Equipped with <span className="text-cyan-400 font-mono">IELTS 6.5</span> proficiency and currently 
                 decoding <span className="text-emerald-400 font-mono">Japanese Protocol</span>.
               </p>
             </div>

@@ -245,7 +245,7 @@ const PROFILE = [
   { k: "CLASS", jp: "職業", v: "Full-Stack Developer" },
   { k: "ARMS", jp: "武器", v: "Java · React · Node · Unity" },
   { k: "MISSIONS", jp: "任務", v: `${PROJECTS.length} projects cleared` },
-  { k: "LANG", jp: "言語", v: "VI · EN (IELTS 6.0) · JP (learning)" },
+  { k: "LANG", jp: "言語", v: "VI · EN (IELTS 6.5) · JP (learning)" },
 ];
 
 function MangaCard() {
