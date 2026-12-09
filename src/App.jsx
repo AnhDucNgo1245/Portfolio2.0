@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Github, Mail, ChevronDown, Menu, X, Sun, Moon, Terminal } from "lucide-react";
 import ThreeBackground from "./components/ThreeBackground";
+import ScrollMascot from "./components/three/ScrollMascot";
 import IDCard from "./components/IDCard";
 import TypewriterRole from "./components/TypewriterRole";
 import AboutSection from "./components/AboutSection";
@@ -568,6 +569,9 @@ export default function App() {
       <ThemeWipe />
       <MangaClickFx />
       <MangaPaper />
+      <ErrorBoundary fallback={<span hidden />}>
+        <ScrollMascot />
+      </ErrorBoundary>
 
       <Navbar />
 

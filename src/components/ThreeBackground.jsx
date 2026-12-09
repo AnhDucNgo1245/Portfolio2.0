@@ -19,7 +19,7 @@ export default function ThreeBackground() {
     window.addEventListener('resize', handleResize)
 
     // Create particles
-    const PARTICLE_COUNT = 180
+    const PARTICLE_COUNT = window.innerWidth < 768 ? 70 : 140
     const particles = Array.from({ length: PARTICLE_COUNT }, () => ({
       x: Math.random() * w,
       y: Math.random() * h,
@@ -39,6 +39,9 @@ export default function ThreeBackground() {
 
     let t = 0
     function draw() {
+      animId = requestAnimationFrame(draw)
+      // skip work while the tab is hidden or the manga theme is active (canvas is hidden)
+      if (document.hidden || document.documentElement.classList.contains('theme-light')) return
       t += 0.003
       ctx.clearRect(0, 0, w, h)
 
@@ -59,7 +62,8 @@ export default function ThreeBackground() {
         // Mouse repulsion
         const dx = p.x - mouse.x
         const dy = p.y - mouse.y
-        const dist = Math.sqrt(dx * dx + dy * dy)
+        const dist2 = dx * dx + dy * dy
+        const dist = dist2 < 14400 ? Math.sqrt(dist2) : 999
         if (dist < 120) {
           const force = (120 - dist) / 120
           p.x += dx / dist * force * 2
@@ -83,9 +87,9 @@ export default function ThreeBackground() {
           const q = particles[j]
           const dx2 = p.x - q.x
           const dy2 = p.y - q.y
-          const d = Math.sqrt(dx2 * dx2 + dy2 * dy2)
-          if (d < 100) {
-            const opacity = (1 - d / 100) * 0.15
+          const d2 = dx2 * dx2 + dy2 * dy2
+          if (d2 < 10000) {
+            const opacity = (1 - Math.sqrt(d2) / 100) * 0.15
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
             ctx.lineTo(q.x, q.y)
@@ -114,8 +118,6 @@ export default function ThreeBackground() {
         ctx.setLineDash([])
       }
       ctx.restore()
-
-      animId = requestAnimationFrame(draw)
     }
 
     draw()

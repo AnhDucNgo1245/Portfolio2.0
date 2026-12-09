@@ -865,3 +865,8 @@ html.theme-light .strip-cell.is-used .strip-num { color: #111 !important; }
 html.theme-light .strip-cell.is-used { background: #ffd400 !important; }
 html.theme-light .manga-panel.is-active .proj-num-badge { color: #ffd400 !important; background: #111 !important; }
 html.theme-light .chron-legend span { font-weight: 700; }
+
+/* 3D scroll companion */
+.scroll-mascot { width: min(34vw, 500px); height: min(34vw, 500px); transform-origin: 50% 50%; transition: opacity 0.3s; }
+html.theme-light .scroll-mascot { filter: drop-shadow(6px 6px 0 rgba(17, 17, 17, 0.18)); }
+@media (max-width: 767px) { .scroll-mascot { width: 240px; height: 240px; } .scroll-mascot canvas { opacity: 0.55; } }
