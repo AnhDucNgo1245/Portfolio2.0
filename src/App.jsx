@@ -524,8 +524,28 @@ function Footer() {
         </div>
 
         <p className="dark-only text-slate-600 text-[10px] font-mono tracking-[0.3em] uppercase mb-2">psst… try ↑ ↑ ↓ ↓ ← → ← → B A</p>
-        <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-10">
+        <p className="text-slate-500 text-[10px] tracking-[0.4em] uppercase pb-2">
           © 2025 Ngo Duc Anh · {manga ? "Manga Edition" : "Cyber-Swordcraft Edition"}
+        </p>
+        <p className="model-credit text-slate-600 text-[10px] font-mono pb-10">
+          3D mecha model{" "}
+          <a
+            href="https://sketchfab.com/3d-models/the-origingundamthe-origin-ver-b1fbcc97214a431bbc024f7bc929c41a"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-cyan-300"
+          >
+            “Gundam (THE ORIGIN ver)”
+          </a>{" "}
+          by{" "}
+          <a href="https://sketchfab.com/nama_140" target="_blank" rel="noopener noreferrer" className="underline hover:text-cyan-300">
+            みそ太郎
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-cyan-300">
+            CC BY 4.0
+          </a>{" "}
+          · optimised &amp; re-shaded
         </p>
         {manga && (
           <div className="flex justify-end pb-8">

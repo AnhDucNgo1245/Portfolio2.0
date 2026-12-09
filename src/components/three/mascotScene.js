@@ -1,9 +1,14 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+/* Rigged mecha model (CC-BY 4.0, see footer credit). Optimised copy of models-src/gundam.glb. */
+const MECHA_URL = `${import.meta.env.BASE_URL}models/gundam.glb`;
 
 /*
  * Scroll-driven 3D companion.
@@ -55,10 +60,31 @@ const HALFTONE = /* glsl */ `
   vec3 ink = mix(base * 0.22, vec3(0.015), 0.35);
   vec3 col = mix(shade, ink, dotMask);
   float lit = smoothstep(0.22, 0.3, ndl);
-  outgoingLight = mix(col, base, lit);
+  outgoingLight = mix(col, base, lit) + totalEmissiveRadiance;
 }
 #endif
 `;
+
+/* Ink outline for skinned meshes: extrude back faces along the normal in clip space,
+   so the line keeps a constant pixel width at any size. */
+const OUTLINE_RES = { value: new THREE.Vector2(1, 1) };
+const OUTLINE_PX = { value: 2.4 };
+const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.BackSide });
+OUTLINE.onBeforeCompile = (sh) => {
+  sh.uniforms.uRes = OUTLINE_RES;
+  sh.uniforms.uPx = OUTLINE_PX;
+  sh.vertexShader =
+    "uniform vec2 uRes;\nuniform float uPx;\n" +
+    sh.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+  vec4 clipN = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0);
+  float nl = length(clipN.xy);
+  vec2 ndir = nl > 1e-5 ? clipN.xy / nl : vec2(0.0);
+  gl_Position.xy += ndir * uPx * gl_Position.w * 2.0 / uRes;`
+    );
+};
+OUTLINE.customProgramCacheKey = () => "ink-outline";
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -103,85 +129,231 @@ function glowSprite(color, size) {
   return s;
 }
 
+/* A tiny "night city" used only as a reflection map: neon signs and a dim sky,
+   so the car's clear-coat picks up pink / cyan streaks instead of grey studio light. */
+function neonCityEnv() {
+  const env = new THREE.Scene();
+  env.background = new THREE.Color(0x05070f);
+  const panel = (hex, k, w, h, x, y, z) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide })
+    );
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    env.add(m);
+  };
+  panel(0x9fb7ff, 1.2, 14, 6, 0, 9, 0); // overcast sky glow
+  panel(0xff2bd6, 9, 10, 0.9, -7, 2.5, -5); // long pink sign
+  panel(0x22d3ee, 9, 10, 0.7, 7, 1.8, -4); // cyan sign
+  panel(0x22d3ee, 6, 0.6, 5, -6, 2, 6); // vertical cyan
+  panel(0xffb020, 7, 3, 1.4, 5, 3.5, 6); // amber billboard
+  panel(0xff2bd6, 5, 0.5, 4, 8, 1, 2); // vertical pink
+  panel(0x1a1f35, 1, 30, 30, 0, -6, 0); // wet street
+  return env;
+}
+
 /* ================================================================ HOVER CAR */
 function buildCar() {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
 
-  const paint = new THREE.MeshStandardMaterial({ color: 0x26344f, metalness: 0.75, roughness: 0.28 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x151c28, metalness: 0.6, roughness: 0.45 });
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0x0b3a4a,
-    metalness: 1,
-    roughness: 0.05,
-    emissive: 0x0e7490,
-    emissiveIntensity: 0.35,
+  /* ---------- materials ---------- */
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: 0x1b2540,
+    metalness: 0.6,
+    roughness: 0.3,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    iridescence: 0.4,
+    iridescenceIOR: 1.5,
+    envMapIntensity: 1.5,
+  });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x0c1019, metalness: 0.8, roughness: 0.35, envMapIntensity: 1.2 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0x9aa7bd, metalness: 1, roughness: 0.12, envMapIntensity: 1.6 });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0x041820,
+    metalness: 0.9,
+    roughness: 0.03,
+    clearcoat: 1,
+    emissive: 0x0a5566,
+    emissiveIntensity: 0.55,
+    envMapIntensity: 2.2,
   });
   const cyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
   const pink = new THREE.MeshBasicMaterial({ color: 0xff2bd6 });
-  const amber = new THREE.MeshBasicMaterial({ color: 0xffb020 });
+  const amber = new THREE.MeshBasicMaterial({ color: 0xffc04a });
+  const white = new THREE.MeshBasicMaterial({ color: 0xe8fbff });
   const red = new THREE.MeshBasicMaterial({ color: 0xff2040 });
   const blue = new THREE.MeshBasicMaterial({ color: 0x2060ff });
 
-  /* side profile, extruded across the width */
+  /* ---------- hull: side profile extruded, then tapered and rounded ---------- */
+  const W = 1.7;
+  const halfW = (x) => (W / 2) * (x > 1.1 ? lerp(1, 0.66, clamp((x - 1.1) / 1.6, 0, 1)) : x < -1.7 ? lerp(1, 0.84, clamp((-1.7 - x) / 0.9, 0, 1)) : 1);
   const prof = new THREE.Shape();
-  prof.moveTo(-2.3, -0.25);
-  prof.lineTo(2.1, -0.25);
-  prof.quadraticCurveTo(2.55, -0.15, 2.5, 0.12);
-  prof.lineTo(1.2, 0.38);
-  prof.lineTo(-1.9, 0.5);
-  prof.quadraticCurveTo(-2.4, 0.45, -2.35, 0.1);
+  prof.moveTo(-2.45, -0.18);
+  prof.lineTo(2.15, -0.22);
+  prof.bezierCurveTo(2.6, -0.21, 2.78, -0.04, 2.64, 0.09);
+  prof.bezierCurveTo(2.3, 0.2, 1.7, 0.3, 1.3, 0.36);
+  prof.bezierCurveTo(0.5, 0.44, -1.0, 0.5, -1.95, 0.47);
+  prof.bezierCurveTo(-2.4, 0.45, -2.58, 0.3, -2.52, 0.06);
   prof.closePath();
-  const hull = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(prof, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 2 }),
-    paint
-  );
-  hull.geometry.translate(0, 0, -0.75);
-  body.add(hull);
-
-  /* canopy */
-  const can = new THREE.Shape();
-  can.moveTo(-1.3, 0);
-  can.lineTo(0.9, 0);
-  can.quadraticCurveTo(0.4, 0.5, -0.3, 0.55);
-  can.lineTo(-1.1, 0.5);
-  can.closePath();
-  const canopy = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(can, { depth: 1.1, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 }),
-    glass
-  );
-  canopy.geometry.translate(0, 0, -0.55);
-  canopy.position.set(0.05, 0.42, 0);
-  body.add(canopy);
-
-  /* belly + rear fin */
-  body.add(box(3.6, 0.18, 1.2, trim, -0.1, -0.38, 0));
-  const fin = box(0.7, 0.5, 0.08, trim, -2.0, 0.72, 0);
-  fin.rotation.z = -0.35;
-  body.add(fin);
-
-  /* neon strips */
-  for (const z of [-0.88, 0.88]) {
-    body.add(box(3.8, 0.04, 0.03, cyan, 0, 0.05, z));
-    body.add(box(1.6, 0.03, 0.03, pink, -0.9, -0.2, z));
+  let hullGeo = new THREE.ExtrudeGeometry(prof, {
+    depth: W,
+    curveSegments: 28,
+    steps: 1,
+    bevelEnabled: true,
+    bevelThickness: 0.22,
+    bevelSize: 0.15,
+    bevelSegments: 6,
+  });
+  hullGeo.translate(0, 0, -W / 2);
+  const hp = hullGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const x = hp.getX(i);
+    let y = hp.getY(i);
+    let z = hp.getZ(i);
+    z *= halfW(x) / (W / 2);
+    const e = Math.pow(Math.abs(z) / (halfW(x) + 0.22), 4);
+    if (y > 0.05) y -= e * 0.16; // rounded shoulders
+    hp.setXYZ(i, x, y, z);
   }
-  body.add(box(0.05, 0.08, 1.4, amber, 2.55, 0.02, 0)); // headlight bar
-  body.add(box(0.05, 0.08, 1.5, red, -2.47, 0.2, 0)); // tail bar
+  hullGeo.deleteAttribute("normal");
+  hullGeo.deleteAttribute("uv");
+  hullGeo = mergeVertices(hullGeo, 1e-3);
+  hullGeo.computeVertexNormals();
+  body.add(new THREE.Mesh(hullGeo, paint));
+
+  /* belly pan + side skirts */
+  body.add(box(4.2, 0.16, 1.35, trim, -0.1, -0.34, 0));
+  for (const s of [-1, 1]) {
+    const skirt = box(3.0, 0.12, 0.08, trim, -0.25, -0.2, s * (halfW(0) + 0.19));
+    body.add(skirt);
+  }
+
+  /* ---------- canopy: glossy bubble with a chrome frame ---------- */
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), glass);
+  canopy.scale.set(1.35, 0.46, 0.62);
+  canopy.position.set(-0.05, 0.4, 0);
+  body.add(canopy);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64), chrome);
+  frame.rotation.x = Math.PI / 2;
+  frame.scale.set(1.37, 0.64, 1);
+  frame.position.set(-0.05, 0.41, 0);
+  body.add(frame);
+  const spine = new THREE.Mesh(new THREE.TorusGeometry(1, 0.018, 6, 48, Math.PI), cyan);
+  spine.scale.set(1.36, 0.47, 1);
+  spine.position.set(-0.05, 0.4, 0);
+  body.add(spine);
+
+  /* ---------- neon contour lines (tubes that follow the body) ---------- */
+  const tube = (pts, r, mat) => {
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, r, 6), mat);
+    m.userData.noPick = true;
+    body.add(m);
+    return m;
+  };
+  const beltline = [];
+  const rocker = [];
+  for (const s of [-1, 1]) {
+    const a = [];
+    const b = [];
+    for (let i = 0; i <= 12; i++) {
+      const x = lerp(2.5, -2.45, i / 12);
+      a.push(new THREE.Vector3(x, lerp(0.02, 0.24, i / 12), s * (halfW(x) + 0.155)));
+      if (x < 1.7 && x > -2.0) b.push(new THREE.Vector3(x, -0.12, s * (halfW(x) + 0.17)));
+    }
+    beltline.push(tube(a, 0.022, cyan));
+    rocker.push(tube(b, 0.018, pink));
+  }
+
+  /* side intakes with chrome grille */
+  for (const s of [-1, 1]) {
+    const zz = s * (halfW(-0.9) + 0.13);
+    body.add(box(0.75, 0.2, 0.06, trim, -0.95, 0.02, zz));
+    for (let k = 0; k < 4; k++) body.add(box(0.7, 0.018, 0.02, chrome, -0.95, -0.05 + k * 0.045, zz + s * 0.035));
+  }
+
+  /* ---------- lights ---------- */
+  for (const s of [-1, 1]) {
+    const eye = box(0.06, 0.05, 0.38, white, 2.5, 0.06, s * 0.36);
+    eye.rotation.y = s * 0.35;
+    body.add(eye);
+  }
+  body.add(box(0.04, 0.025, 0.95, amber, 2.62, -0.04, 0)); // DRL strip
+  const tail = box(0.05, 0.05, 1.45, red, -2.57, 0.27, 0); // full-width tail bar
+  body.add(tail);
+  for (const s of [-1, 1]) body.add(box(0.05, 0.22, 0.05, red, -2.56, 0.15, s * 0.7));
+  const tailGlow = glowSprite("rgba(255,40,60,0.8)", 1.3);
+  tailGlow.position.set(-2.7, 0.25, 0);
+  body.add(tailGlow);
+
+  /* rear twin fins + wing */
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(0.55, 0);
+  finShape.lineTo(0.2, 0.5);
+  finShape.lineTo(-0.12, 0.5);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+  for (const s of [-1, 1]) {
+    const fin = new THREE.Mesh(finGeo, paint);
+    fin.position.set(-2.45, 0.38, s * 0.55 - 0.025);
+    fin.rotation.x = s * -0.18;
+    body.add(fin);
+  }
+  body.add(box(0.4, 0.045, 1.5, trim, -2.42, 0.88, 0));
+  body.add(box(0.36, 0.012, 1.46, pink, -2.42, 0.905, 0));
 
   /* roof light bar (red / blue strobes) */
-  const strobeR = box(0.18, 0.08, 0.36, red, -0.35, 1.04, -0.24);
-  const strobeB = box(0.18, 0.08, 0.36, blue, -0.35, 1.04, 0.24);
-  body.add(box(0.26, 0.05, 0.9, trim, -0.35, 0.99, 0), strobeR, strobeB);
+  const strobeR = box(0.16, 0.07, 0.32, red, -0.95, 0.86, -0.22);
+  const strobeB = box(0.16, 0.07, 0.32, blue, -0.95, 0.86, 0.22);
+  body.add(box(0.22, 0.05, 0.84, trim, -0.95, 0.81, 0), strobeR, strobeB);
   const glowR = glowSprite("rgba(255,40,70,0.9)", 1.4);
   const glowB = glowSprite("rgba(40,90,255,0.9)", 1.4);
   glowR.position.copy(strobeR.position);
   glowB.position.copy(strobeB.position);
   body.add(glowR, glowB);
 
-  const head = glowSprite("rgba(255,190,60,0.9)", 1.6);
-  head.position.set(2.7, 0.02, 0);
+  const head = glowSprite("rgba(255,210,120,0.9)", 1.5);
+  head.position.set(2.75, 0.04, 0);
   body.add(head);
+
+  /* ---------- glowing decals ---------- */
+  const decal = (text, w, h, font, color) => {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = Math.round((512 * h) / w);
+    const g = c.getContext("2d");
+    g.font = font;
+    g.fillStyle = color;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.shadowColor = color;
+    g.shadowBlur = 12;
+    g.fillText(text, c.width / 2, c.height / 2);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })
+    );
+    m.userData.noPick = true;
+    return m;
+  };
+  for (const s of [-1, 1]) {
+    const side = decal("夜警 · DA-77", 1.5, 0.24, "bold 64px 'Arial Black', sans-serif", "#7df9ff");
+    side.position.set(0.55, -0.02, s * (halfW(0.55) + 0.2));
+    side.rotation.y = s > 0 ? 0 : Math.PI;
+    body.add(side);
+  }
+  const plate = decal("DA-2077", 0.62, 0.16, "bold 84px monospace", "#ffd400");
+  plate.position.set(-2.585, 0.06, 0);
+  plate.rotation.y = -Math.PI / 2;
+  body.add(box(0.03, 0.18, 0.66, trim, -2.57, 0.06, 0));
+  body.add(plate);
 
   /* headlight beam, swept on click */
   const beamTex = (() => {
@@ -199,7 +371,7 @@ function buildCar() {
     return t;
   })();
   const beamPivot = new THREE.Group();
-  beamPivot.position.set(2.6, 0.02, 0);
+  beamPivot.position.set(2.65, 0.04, 0);
   const beam = new THREE.Mesh(
     new THREE.ConeGeometry(1.5, 7, 24, 1, true),
     new THREE.MeshBasicMaterial({
@@ -217,33 +389,48 @@ function buildCar() {
   beamPivot.add(beam);
   body.add(beamPivot);
 
-  /* four ducted fans that tilt with motion */
+  /* ---------- four ducted fans on swept arms ---------- */
   const fans = [];
-  const ductGeo = new THREE.TorusGeometry(0.42, 0.09, 8, 28);
-  const bladeGeo = new THREE.BoxGeometry(0.76, 0.02, 0.1);
+  const ductGeo = new THREE.CylinderGeometry(0.47, 0.42, 0.24, 40, 1, true);
+  const lipGeo = new THREE.TorusGeometry(0.47, 0.045, 10, 40);
+  const ringGeo = new THREE.TorusGeometry(0.4, 0.016, 6, 40);
+  const bladeGeo = new THREE.BoxGeometry(0.4, 0.012, 0.09);
+  const hubGeo = new THREE.ConeGeometry(0.09, 0.16, 16);
+  const ductMat = new THREE.MeshStandardMaterial({ color: 0x121826, metalness: 0.85, roughness: 0.3, side: THREE.DoubleSide, envMapIntensity: 1.3 });
   for (const [x, z] of [
-    [1.45, -1.2],
-    [1.45, 1.2],
-    [-1.45, -1.2],
-    [-1.45, 1.2],
+    [1.5, -1.22],
+    [1.5, 1.22],
+    [-1.5, -1.22],
+    [-1.5, 1.22],
   ]) {
     const pivot = new THREE.Group();
-    pivot.position.set(x, -0.05, z);
-    const duct = new THREE.Mesh(ductGeo, trim);
-    duct.rotation.x = Math.PI / 2;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 28), z < 0 ? cyan : pink);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = -0.09;
+    pivot.position.set(x, -0.08, z);
+    const duct = new THREE.Mesh(ductGeo, ductMat);
+    const lip = new THREE.Mesh(lipGeo, chrome);
+    lip.rotation.x = Math.PI / 2;
+    lip.position.y = 0.12;
+    const glowRing = new THREE.Mesh(ringGeo, z < 0 ? cyan : pink);
+    glowRing.rotation.x = Math.PI / 2;
+    glowRing.position.y = -0.1;
     const rotor = new THREE.Group();
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 6; k++) {
       const b = new THREE.Mesh(bladeGeo, trim);
-      b.rotation.y = (k * Math.PI) / 3;
-      rotor.add(b);
+      b.position.x = 0.2;
+      b.rotation.x = 0.35;
+      const holder = new THREE.Group();
+      holder.rotation.y = (k * Math.PI) / 3;
+      holder.add(b);
+      rotor.add(holder);
     }
+    const hub = new THREE.Mesh(hubGeo, chrome);
+    hub.rotation.x = Math.PI;
+    hub.position.y = -0.02;
+    rotor.add(hub);
     const jet = glowSprite(z < 0 ? "rgba(34,211,238,0.85)" : "rgba(255,43,214,0.85)", 1.1);
-    jet.position.y = -0.25;
-    const arm = box(0.5, 0.08, 0.3, trim, -Math.sign(x) * 0.05, 0.02, -Math.sign(z) * 0.35);
-    pivot.add(duct, ring, rotor, jet, arm);
+    jet.position.y = -0.28;
+    const arm = box(0.62, 0.07, 0.16, paint, -Math.sign(x) * 0.12, 0.03, -Math.sign(z) * 0.42);
+    arm.rotation.y = Math.sign(x) * Math.sign(z) * 0.35;
+    pivot.add(duct, lip, glowRing, rotor, jet, arm);
     body.add(pivot);
     fans.push({ pivot, rotor, jet });
   }
@@ -289,6 +476,7 @@ function buildCar() {
   let speed = 0;
   let boostT = 0;
   let alertT = 0;
+  const CYAN = cyan.color.clone();
   return {
     root,
     lights: [
@@ -331,6 +519,9 @@ function buildCar() {
       glowR.visible = strobeR.visible = blink;
       glowB.visible = strobeB.visible = !blink;
       under.material.opacity = 0.75 + Math.sin(t * 2.2) * 0.25;
+      /* a slightly faulty neon tube: the odd stutter */
+      const stutter = t % 6.3 < 0.18 && Math.sin(t * 90) > 0;
+      cyan.color.copy(CYAN).multiplyScalar(stutter ? 0.25 : 1);
 
       /* rain falls faster while scrolling */
       const fall = (t * (6 + speed * 6)) % 8;
@@ -347,7 +538,7 @@ function buildCar() {
 }
 
 /* ================================================================ MECHA */
-function buildMecha() {
+function buildMecha(gltf) {
   const grad = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1);
   grad.minFilter = grad.magFilter = THREE.NearestFilter;
   grad.needsUpdate = true;
@@ -394,83 +585,291 @@ function buildMecha() {
     return g;
   };
 
-  const root = new THREE.Group();
-  const hips = joint(root, 0, 0, 0);
-  part(0.9, 0.35, 0.55, GREY, 0, 0, 0, hips);
-  part(0.34, 0.4, 0.12, RED, 0, -0.08, 0.3, hips); // codpiece
-  part(0.12, 0.12, 0.04, YELLOW, 0, -0.05, 0.37, hips);
-  for (const s of [-1, 1]) {
-    const skirt = part(0.42, 0.42, 0.08, WHITE, s * 0.32, -0.2, 0.3, hips);
-    skirt.rotation.x = -0.2;
-    part(0.3, 0.06, 0.02, YELLOW, 0, -0.12, 0.05, skirt);
-  }
+  /* hand-built low-poly fallback (shown until / unless the rigged model loads) */
+  const procedural = () => {
+    const root = new THREE.Group();
+    const hips = joint(root, 0, 0, 0);
+    part(0.9, 0.35, 0.55, GREY, 0, 0, 0, hips);
+    part(0.34, 0.4, 0.12, RED, 0, -0.08, 0.3, hips); // codpiece
+    part(0.12, 0.12, 0.04, YELLOW, 0, -0.05, 0.37, hips);
+    for (const s of [-1, 1]) {
+      const skirt = part(0.42, 0.42, 0.08, WHITE, s * 0.32, -0.2, 0.3, hips);
+      skirt.rotation.x = -0.2;
+      part(0.3, 0.06, 0.02, YELLOW, 0, -0.12, 0.05, skirt);
+    }
 
-  /* torso */
-  const torso = joint(hips, 0, 0.2, 0);
-  part(0.62, 0.35, 0.45, WHITE, 0, 0.18, 0, torso); // abdomen
-  part(0.5, 0.08, 0.02, GREY, 0, 0.2, 0.235, torso);
-  const chest = part(1.25, 0.62, 0.7, BLUE, 0, 0.62, 0, torso);
-  part(1.0, 0.18, 0.1, WHITE, 0, 0.32, 0.33, chest);
-  part(0.18, 0.18, 0.06, RED, 0, 0.06, 0.37, chest); // cockpit hatch
-  for (const s of [-1, 1]) {
-    const vent = part(0.3, 0.18, 0.06, YELLOW, s * 0.36, 0.02, 0.36, chest);
-    for (let k = 0; k < 3; k++) part(0.24, 0.025, 0.02, DARK, 0, -0.05 + k * 0.05, 0.035, vent);
-  }
-  /* backpack + saber hilts + thrusters */
-  const pack = part(0.8, 0.7, 0.3, WHITE, 0, 0.6, -0.48, torso);
-  const flames = [];
-  for (const s of [-1, 1]) {
-    const hilt = part(0.08, 0.42, 0.08, WHITE, s * 0.28, 0.5, -0.05, pack);
-    hilt.rotation.z = s * -0.25;
-    const noz = part(0.22, 0.26, 0.22, GREY, s * 0.22, -0.42, -0.05, pack);
-    const flame = glowSprite("rgba(255,170,40,0.9)", 0.9);
-    flame.position.set(0, -0.35, 0);
-    noz.add(flame);
-    flames.push(flame);
-  }
+    /* torso */
+    const torso = joint(hips, 0, 0.2, 0);
+    part(0.62, 0.35, 0.45, WHITE, 0, 0.18, 0, torso); // abdomen
+    part(0.5, 0.08, 0.02, GREY, 0, 0.2, 0.235, torso);
+    const chest = part(1.25, 0.62, 0.7, BLUE, 0, 0.62, 0, torso);
+    part(1.0, 0.18, 0.1, WHITE, 0, 0.32, 0.33, chest);
+    part(0.18, 0.18, 0.06, RED, 0, 0.06, 0.37, chest); // cockpit hatch
+    for (const s of [-1, 1]) {
+      const vent = part(0.3, 0.18, 0.06, YELLOW, s * 0.36, 0.02, 0.36, chest);
+      for (let k = 0; k < 3; k++) part(0.24, 0.025, 0.02, DARK, 0, -0.05 + k * 0.05, 0.035, vent);
+    }
+    /* backpack + saber hilts + thrusters */
+    const pack = part(0.8, 0.7, 0.3, WHITE, 0, 0.6, -0.48, torso);
+    const flames = [];
+    for (const s of [-1, 1]) {
+      const hilt = part(0.08, 0.42, 0.08, WHITE, s * 0.28, 0.5, -0.05, pack);
+      hilt.rotation.z = s * -0.25;
+      const noz = part(0.22, 0.26, 0.22, GREY, s * 0.22, -0.42, -0.05, pack);
+      const flame = glowSprite("rgba(255,170,40,0.9)", 0.9);
+      flame.position.set(0, -0.35, 0);
+      noz.add(flame);
+      flames.push(flame);
+    }
 
-  /* head */
-  const neck = joint(torso, 0, 0.95, 0.02);
-  const head = part(0.38, 0.36, 0.4, WHITE, 0, 0.2, 0, neck);
-  part(0.26, 0.12, 0.06, RED, 0, -0.13, 0.2, head); // chin
-  part(0.3, 0.1, 0.04, DARK, 0, 0.02, 0.2, head); // visor
-  for (const s of [-1, 1]) {
-    const e = box(0.1, 0.045, 0.02, EYE, s * 0.075, 0.02, 0.225);
-    e.rotation.z = s * -0.15;
-    head.add(e);
-    part(0.06, 0.18, 0.16, RED, s * 0.21, -0.02, 0.02, head); // vulcans
-    const fin = part(0.42, 0.05, 0.03, YELLOW, s * 0.19, 0.24, 0.2, head); // V-fin
-    fin.rotation.z = s * 0.62;
-  }
-  part(0.07, 0.09, 0.05, RED, 0, 0.17, 0.2, head); // crest
-  part(0.1, 0.16, 0.36, WHITE, 0, 0.22, -0.02, head); // mohawk
-  const eyeGlow = glowSprite("rgba(80,255,150,0.8)", 0.45);
-  eyeGlow.position.set(0, 0.02, 0.26);
-  head.add(eyeGlow);
+    /* head */
+    const neck = joint(torso, 0, 0.95, 0.02);
+    const head = part(0.38, 0.36, 0.4, WHITE, 0, 0.2, 0, neck);
+    part(0.26, 0.12, 0.06, RED, 0, -0.13, 0.2, head); // chin
+    part(0.3, 0.1, 0.04, DARK, 0, 0.02, 0.2, head); // visor
+    for (const s of [-1, 1]) {
+      const e = box(0.1, 0.045, 0.02, EYE, s * 0.075, 0.02, 0.225);
+      e.rotation.z = s * -0.15;
+      head.add(e);
+      part(0.06, 0.18, 0.16, RED, s * 0.21, -0.02, 0.02, head); // vulcans
+      const fin = part(0.42, 0.05, 0.03, YELLOW, s * 0.19, 0.24, 0.2, head); // V-fin
+      fin.rotation.z = s * 0.62;
+    }
+    part(0.07, 0.09, 0.05, RED, 0, 0.17, 0.2, head); // crest
+    part(0.1, 0.16, 0.36, WHITE, 0, 0.22, -0.02, head); // mohawk
+    const eyeGlow = glowSprite("rgba(80,255,150,0.8)", 0.45);
+    eyeGlow.position.set(0, 0.02, 0.26);
+    head.add(eyeGlow);
 
-  /* arms */
-  const arms = {};
-  for (const s of [-1, 1]) {
-    const sh = joint(torso, s * 0.78, 0.75, 0);
-    const pad = part(0.5, 0.42, 0.55, WHITE, s * 0.1, 0.08, 0, sh);
-    part(0.06, 0.3, 0.56, YELLOW, s * 0.2, 0, 0, pad);
-    part(0.24, 0.34, 0.26, GREY, 0, -0.25, 0, sh); // upper arm
-    const el = joint(sh, 0, -0.48, 0);
-    part(0.3, 0.5, 0.32, WHITE, 0, -0.26, 0, el); // forearm
-    part(0.32, 0.12, 0.34, RED, 0, -0.5, 0, el); // cuff
-    const hand = joint(el, 0, -0.62, 0);
-    part(0.2, 0.2, 0.22, DARK, 0, -0.06, 0, hand);
-    arms[s] = { sh, el, hand };
-  }
-  /* shield on the left arm */
-  const shield = part(0.08, 1.0, 0.55, RED, -0.24, -0.2, 0.05, arms[-1].el);
-  part(0.02, 0.5, 0.2, WHITE, -0.05, 0.08, 0, shield);
-  part(0.02, 0.12, 0.12, YELLOW, -0.05, -0.28, 0, shield);
+    /* arms */
+    const arms = {};
+    for (const s of [-1, 1]) {
+      const sh = joint(torso, s * 0.78, 0.75, 0);
+      const pad = part(0.5, 0.42, 0.55, WHITE, s * 0.1, 0.08, 0, sh);
+      part(0.06, 0.3, 0.56, YELLOW, s * 0.2, 0, 0, pad);
+      part(0.24, 0.34, 0.26, GREY, 0, -0.25, 0, sh); // upper arm
+      const el = joint(sh, 0, -0.48, 0);
+      part(0.3, 0.5, 0.32, WHITE, 0, -0.26, 0, el); // forearm
+      part(0.32, 0.12, 0.34, RED, 0, -0.5, 0, el); // cuff
+      const hand = joint(el, 0, -0.62, 0);
+      part(0.2, 0.2, 0.22, DARK, 0, -0.06, 0, hand);
+      arms[s] = { sh, el, hand };
+    }
+    /* shield on the left arm */
+    const shield = part(0.08, 1.0, 0.55, RED, -0.24, -0.2, 0.05, arms[-1].el);
+    part(0.02, 0.5, 0.2, WHITE, -0.05, 0.08, 0, shield);
+    part(0.02, 0.12, 0.12, YELLOW, -0.05, -0.28, 0, shield);
+
+
+    /* legs */
+    const legs = {};
+    for (const s of [-1, 1]) {
+      const hip = joint(hips, s * 0.27, -0.18, 0);
+      part(0.32, 0.6, 0.36, WHITE, 0, -0.32, 0, hip); // thigh
+      const knee = joint(hip, 0, -0.66, 0);
+      part(0.26, 0.2, 0.2, RED, 0, 0.02, 0.2, knee); // knee cap
+      const shin = part(0.4, 0.82, 0.44, WHITE, 0, -0.42, 0, knee);
+      part(0.3, 0.46, 0.04, BLUE, 0, 0.08, 0.23, shin);
+      part(0.42, 0.08, 0.46, YELLOW, 0, -0.3, 0, shin);
+      const ankle = joint(knee, 0, -0.88, 0);
+      part(0.36, 0.16, 0.66, RED, 0, -0.06, 0.08, ankle); // foot
+      part(0.3, 0.1, 0.3, WHITE, 0, 0.06, 0.05, ankle);
+      legs[s] = { hip, knee, ankle };
+    }
+    return { root, hips, torso, neck, arms, legs, flames, eyeGlow, saberParent: arms[1].hand, applyRig: null };
+  };
+
+  /* rigged glTF model: same joint interface, driven through proxies on the real bones */
+  const fromGltf = ({ scene: model, parser }) => {
+    const root = new THREE.Group();
+    const hips = new THREE.Group();
+    root.add(hips);
+    hips.add(model);
+
+    const byIndex = {};
+    const skinned = [];
+    model.traverse((o) => {
+      const a = parser.associations.get(o);
+      if (a && a.nodes !== undefined) byIndex[a.nodes] = o;
+      if (o.isSkinnedMesh) skinned.push(o);
+    });
+    const J = (i) => {
+      if (!byIndex[i]) throw new Error("mecha rig: missing node " + i);
+      return byIndex[i];
+    };
+
+    /* glTF skins ignore the mesh node's own transform (joint world × inverse-bind only).
+       GLTFLoader binds with the mesh's world matrix instead, which for this export puts the
+       visible geometry in a different space than the joints — rotations then pivot in the
+       wrong place (that is also why the bundled clips looked "exploded"). Rebind per spec. */
+    const IDENTITY = new THREE.Matrix4();
+    for (const m of skinned) m.bind(m.skeleton, IDENTITY);
+
+    /* manga materials + ink outline */
+    for (const m of skinned) {
+      const src = m.material;
+      m.frustumCulled = false;
+      if (!src.map) {
+        m.visible = false;
+        continue;
+      }
+      const mat = toon(0xffffff);
+      mat.color.copy(src.color);
+      mat.map = src.map;
+      if (src.emissiveMap) {
+        mat.emissiveMap = src.emissiveMap;
+        mat.emissive.copy(src.emissive);
+      }
+      m.material = mat;
+      /* plain (de-interleaved, de-quantised) copy for welding: smooth normals close the corners */
+      const g = new THREE.BufferGeometry();
+      const flat = (attr, Ctor) => {
+        const out = new Ctor(attr.count * attr.itemSize);
+        for (let v = 0; v < attr.count; v++) for (let c = 0; c < attr.itemSize; c++) out[v * attr.itemSize + c] = attr.getComponent(v, c);
+        return new THREE.BufferAttribute(out, attr.itemSize);
+      };
+      g.setAttribute("position", flat(m.geometry.attributes.position, Float32Array));
+      g.setAttribute("skinIndex", flat(m.geometry.attributes.skinIndex, Uint16Array));
+      g.setAttribute("skinWeight", flat(m.geometry.attributes.skinWeight, Float32Array));
+      if (m.geometry.index) g.setIndex(Array.from(m.geometry.index.array));
+      const og = mergeVertices(g, 1e-4);
+      og.computeVertexNormals();
+      const ol = new THREE.SkinnedMesh(og, OUTLINE);
+      ol.bind(m.skeleton, IDENTITY);
+      ol.frustumCulled = false;
+      ol.userData.noPick = true;
+      m.parent.add(ol);
+    }
+
+    /* fit: same height and foot line as the hand-built mecha */
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    for (const m of skinned) {
+      if (!m.visible) continue;
+      m.skeleton.update();
+      m.computeBoundingBox();
+      box.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld));
+    }
+    const size = box.getSize(new THREE.Vector3());
+    const k = 3.55 / 0.92 / size.y;
+    model.scale.multiplyScalar(k);
+    model.position.set(-((box.min.x + box.max.x) / 2) * k, -1.44 - box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
+    model.updateMatrixWorld(true);
+
+    /* The export's joints are ~20× too small for the armour (m vs cm), so every joint sits in
+       a clump near the feet and rotations pivot in the wrong place. Rebuild the joint positions
+       from the armour itself: each piece hinges where it meets its parent piece (top of a limb
+       segment, bottom of the head / chest). Inverse binds are recomputed so the rest pose is unchanged. */
+    {
+      const sk = skinned.find((m) => m.visible).skeleton;
+      const ref = sk.bones.indexOf(J(9));
+      const C = new THREE.Matrix4().multiplyMatrices(sk.bones[ref].matrixWorld, sk.boneInverses[ref]);
+      const boxes = new Map();
+      const v = new THREE.Vector3();
+      for (const m of skinned) {
+        if (!m.visible) continue;
+        const si = m.geometry.attributes.skinIndex;
+        const sw = m.geometry.attributes.skinWeight;
+        for (let i = 0; i < si.count; i++) {
+          let best = 0;
+          for (let c = 1; c < 4; c++) if (sw.getComponent(i, c) > sw.getComponent(i, best)) best = c;
+          const bone = m.skeleton.bones[si.getComponent(i, best)];
+          m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+          if (!boxes.has(bone)) boxes.set(bone, new THREE.Box3());
+          boxes.get(bone).expandByPoint(v);
+        }
+      }
+      const pieceOf = (b) => {
+        for (let q = b.parent; q && q.isBone; q = q.parent) if (boxes.has(q)) return boxes.get(q);
+        return null;
+      };
+      const fix = (b) => {
+        const box = boxes.get(b);
+        const parentBox = pieceOf(b);
+        if (box && parentBox) {
+          const c = box.getCenter(new THREE.Vector3());
+          const pc = parentBox.getCenter(new THREE.Vector3());
+          const pivot = new THREE.Vector3(c.x, THREE.MathUtils.clamp(pc.y, box.min.y, box.max.y), c.z);
+          b.position.copy(b.parent.worldToLocal(pivot));
+          b.updateMatrixWorld(true);
+        }
+        for (const ch of b.children) if (ch.isBone) fix(ch);
+      };
+      fix(J(6));
+      const inv = new THREE.Matrix4();
+      for (const m of skinned) {
+        const s2 = m.skeleton;
+        s2.bones.forEach((b, k) => s2.boneInverses[k].copy(inv.copy(b.matrixWorld).invert().multiply(C)));
+      }
+    }
+
+    /* rifle / shield / spare sabers are parked on their own bones: tuck them away */
+    for (const i of [66, 67, 68, 69]) J(i).scale.setScalar(1e-4);
+
+    /* joint proxies: rotation deltas expressed in the model's own axes */
+    const proxies = [];
+    const proxy = (i) => {
+      const bone = J(i);
+      const p = new THREE.Object3D();
+      p.bone = bone;
+      p.rest = bone.quaternion.clone();
+      p.wp = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      p.wpInv = p.wp.clone().invert();
+      proxies.push(p);
+      return p;
+    };
+    const dq = new THREE.Quaternion();
+    const applyRig = () => {
+      for (const p of proxies) {
+        dq.setFromEuler(p.rotation);
+        p.bone.quaternion.copy(p.wpInv).multiply(dq).multiply(p.wp).multiply(p.rest);
+      }
+    };
+
+    /* attach props to a bone but work in model units / axes */
+    const anchor = (i, x, y, z) => {
+      const bone = J(i);
+      const a = new THREE.Object3D();
+      a.quaternion.copy(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+      const ws = bone.getWorldScale(new THREE.Vector3());
+      a.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z);
+      bone.add(a);
+      const inner = new THREE.Group();
+      inner.position.set(x, y, z);
+      a.add(inner);
+      return inner;
+    };
+
+    const torso = proxy(9);
+    const neck = proxy(11);
+    const arms = {
+      1: { sh: proxy(15), el: proxy(16) },
+      [-1]: { sh: proxy(34), el: proxy(35) },
+    };
+    const legs = {
+      1: { hip: proxy(60), knee: proxy(61), ankle: proxy(62) },
+      [-1]: { hip: proxy(53), knee: proxy(54), ankle: proxy(55) },
+    };
+    const saberParent = anchor(17, 0, -0.12, 0.04);
+    const pack = anchor(10, 0, 0.1, -0.42);
+    const flames = [-1, 1].map((sd) => {
+      const f = glowSprite("rgba(255,170,40,0.9)", 0.9);
+      f.position.set(sd * 0.22, -0.35, 0);
+      pack.add(f);
+      return f;
+    });
+    const eyeGlow = glowSprite("rgba(80,255,150,0.8)", 0.3);
+    anchor(12, 0, 0.12, 0.2).add(eyeGlow);
+    return { root, hips, torso, neck, arms, legs, flames, eyeGlow, saberParent, applyRig };
+  };
+
+  const { root, hips, torso, neck, arms, legs, flames, eyeGlow, saberParent, applyRig } = gltf ? fromGltf(gltf) : procedural();
 
   /* beam saber in the right hand */
   const saber = new THREE.Group();
   saber.position.set(0, -0.08, 0.02);
-  arms[1].hand.add(saber);
+  saberParent.add(saber);
+  if (gltf) saber.scale.setScalar(0.8);
   part(0.08, 0.34, 0.08, WHITE, 0, 0, 0, saber);
   const blade = new THREE.Mesh(
     new THREE.CylinderGeometry(0.05, 0.035, 1.9, 10),
@@ -484,22 +883,6 @@ function buildMecha() {
   bladeHalo.position.y = 1.1;
   saber.add(blade, bladeHalo);
   saber.rotation.x = Math.PI / 2;
-
-  /* legs */
-  const legs = {};
-  for (const s of [-1, 1]) {
-    const hip = joint(hips, s * 0.27, -0.18, 0);
-    part(0.32, 0.6, 0.36, WHITE, 0, -0.32, 0, hip); // thigh
-    const knee = joint(hip, 0, -0.66, 0);
-    part(0.26, 0.2, 0.2, RED, 0, 0.02, 0.2, knee); // knee cap
-    const shin = part(0.4, 0.82, 0.44, WHITE, 0, -0.42, 0, knee);
-    part(0.3, 0.46, 0.04, BLUE, 0, 0.08, 0.23, shin);
-    part(0.42, 0.08, 0.46, YELLOW, 0, -0.3, 0, shin);
-    const ankle = joint(knee, 0, -0.88, 0);
-    part(0.36, 0.16, 0.66, RED, 0, -0.06, 0.08, ankle); // foot
-    part(0.3, 0.1, 0.3, WHITE, 0, 0.06, 0.05, ankle);
-    legs[s] = { hip, knee, ankle };
-  }
 
   /* motion lines ring for the "fly" pose */
   const speedLines = new THREE.Group();
@@ -570,7 +953,7 @@ function buildMecha() {
       [dirLight(new THREE.DirectionalLight(0xffffff, 2.2), 3, 5, 5)],
     ],
     outlined,
-    feetY: -2.1,
+    feetY: gltf ? -1.72 : -2.1,
     ringColor: 0x111111,
     forcePose: null,
     slash() {
@@ -636,6 +1019,7 @@ function buildMecha() {
       legs[-1].ankle.rotation.x = -cur.kneeL[0] * 0.4;
       arms[1].sh.rotation.x += Math.sin(t * 2) * 0.04;
       arms[-1].sh.rotation.x -= Math.sin(t * 2) * 0.04;
+      applyRig && applyRig();
 
       /* saber ignites (scale) and hums */
       const on = Math.max(0.001, cur.saber);
@@ -682,7 +1066,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   camera.lookAt(0, 0.4, 0);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const envMap = pmrem.fromScene(neonCityEnv(), 0.03).texture;
   pmrem.dispose();
 
   /* neon bloom for the cyber car (skipped on phones) */
@@ -699,7 +1083,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   const holder = new THREE.Group();
   scene.add(holder);
   const pickables = {};
-  for (const [name, m] of Object.entries(models)) {
+  const mount = (name, m) => {
     m.group = new THREE.Group();
     m.group.add(m.root);
     m.lights.forEach(([l]) => m.group.add(l));
@@ -709,9 +1093,47 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
     m.root.traverse((o) => {
       let skip = false;
       for (let p = o; p; p = p.parent) if (p.userData.noPick) skip = true;
-      if (o.isMesh && !skip) pickables[name].push(o);
+      if (o.isMesh && o.visible && !skip) pickables[name].push(o);
     });
-  }
+  };
+  for (const [name, m] of Object.entries(models)) mount(name, m);
+
+  /* swap the hand-built mecha for the rigged model once it has loaded */
+  let disposed = false;
+  let mechaPending = true;
+  let mechaStarted = false;
+  const loadMecha = () => {
+    if (mechaStarted) return;
+    mechaStarted = true;
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.load(
+      MECHA_URL,
+      (gltf) => {
+        if (disposed) return;
+        try {
+          const next = buildMecha(gltf);
+          const old = models.manga;
+          holder.remove(old.group);
+          old.group.traverse((o) => o.geometry && o.geometry.dispose());
+          models.manga = next;
+          mount("manga", next);
+          next.root.updateMatrixWorld(true);
+          renderer.compile(scene, camera);
+        } catch (err) {
+          console.warn("[mascot] rigged mecha unavailable, keeping the fallback:", err);
+        }
+        mechaPending = false;
+      },
+      undefined,
+      () => (mechaPending = false)
+    );
+  };
+  /* cyber visitors only warm the HTTP cache; the model is built when they switch theme,
+     so parsing/rig setup never lands in the middle of a scroll */
+  const mechaTimer = isManga()
+    ? (loadMecha(), 0)
+    : setTimeout(() => fetch(MECHA_URL).catch(() => {}), 3000);
 
   /* shockwave ring (car arrival / mecha landing) */
   const ring = new THREE.Mesh(
@@ -750,6 +1172,8 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
       composer.setPixelRatio(renderer.getPixelRatio());
       composer.setSize(w, h);
     }
+    OUTLINE_RES.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+    OUTLINE_PX.value = 2.4 * renderer.getPixelRatio();
     camera.aspect = w / h || 1;
     camera.updateProjectionMatrix();
   };
@@ -858,6 +1282,7 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
 
   /* ---------- theme change: old model flees, new one makes an entrance ---------- */
   const onWipe = (e) => {
+    if (e.detail === "light") loadMecha();
     if (reduced) return;
     tr = { t: 0, from: theme, to: e.detail === "light" ? "manga" : "cyber", arrived: false };
     if (theme === "cyber") models.cyber.boost();
@@ -999,6 +1424,8 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
     state.si = si;
 
     const extraSpin = transition(dt);
+    /* manga visitors: hold the reveal briefly so the fallback doesn't pop into the real model */
+    if (theme === "manga" && mechaPending && t < 6) state.force = 0;
 
     /* cheer once each time the achievements section comes into view */
     /* wait until the model has actually arrived in the section before celebrating */
@@ -1099,9 +1526,12 @@ export function createMascot(canvas, { isManga, onFrame, onEvent }) {
   return {
     setTheme(manga) {
       theme = manga ? "manga" : "cyber";
+      if (manga) loadMecha();
     },
     measure,
     dispose() {
+      disposed = true;
+      clearTimeout(mechaTimer);
       stop();
       ro.disconnect();
       window.removeEventListener("resize", resize);

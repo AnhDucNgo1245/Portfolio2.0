@@ -1,1 +1,4 @@
 node_modules/
+
+# full-size source models (optimised copies live in public/models)
+models-src/*.glb
