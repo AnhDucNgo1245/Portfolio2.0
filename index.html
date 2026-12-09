@@ -6,7 +6,22 @@
     <title>Ngô Đức Anh | Portfolio</title>
     <meta name="description" content="Ngo Duc Anh — Software Developer (Fullstack Web & Game) at FPT University. 9 projects across React, Node.js, MongoDB and Unity." />
     <meta name="author" content="Ngô Đức Anh" />
-    <meta name="theme-color" content="#020617" />
+    <meta name="theme-color" content="#fbf8f1" />
+    <!-- apply the theme before first paint (manga edition is the default) -->
+    <script>
+      (function () {
+        var t = "light";
+        try {
+          var q = new URLSearchParams(location.search).get("theme");
+          t = q === "light" || q === "dark" ? q : localStorage.getItem("da-theme") === "dark" ? "dark" : "light";
+        } catch (e) {}
+        if (t === "light") document.documentElement.classList.add("theme-light");
+      })();
+    </script>
+    <style>
+      body { background: #0f172a; }
+      html.theme-light body { background: #fbf8f1; }
+    </style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- Link previews (Facebook, LinkedIn, Zalo, Discord, X) -->
@@ -28,7 +43,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#0f172a] text-slate-50 antialiased overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
+  <body class="text-slate-50 antialiased overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

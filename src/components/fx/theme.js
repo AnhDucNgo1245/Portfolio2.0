@@ -7,9 +7,10 @@ function read() {
   try {
     const q = new URLSearchParams(window.location.search).get("theme");
     if (q === "light" || q === "dark") return q;
-    return localStorage.getItem(KEY) === "light" ? "light" : "dark";
+    // manga edition is the default; cyber only when the visitor picked it
+    return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 

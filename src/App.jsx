@@ -20,6 +20,7 @@ import { Magnetic, useActiveSection } from "./components/fx/misc";
 import { DataRain, MouseSpotlight, SideRail, ScrollBar, Overdrive } from "./components/fx/GlobalFx";
 import { useTheme, useManga } from "./components/fx/theme";
 import { SpeedLines, Starburst, Sfx, Bubble, MangaClickFx, ThemeWipe, MangaPaper, ToBeContinued } from "./components/manga/MangaFx";
+import MangaCursor from "./components/manga/MangaCursor";
 
 const NAV_LINKS = [
   { label: "About", href: "#about" },
@@ -267,7 +268,7 @@ function MangaHeroDecor() {
         initial={{ opacity: 0, scale: 2 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 12 }}
-        className="absolute left-1/2 top-[16%] hidden md:block"
+        className="absolute left-[39%] top-[12%] hidden md:block"
       >
         <Sfx text="ドドドド" vertical className="text-5xl lg:text-6xl sfx-jitter" />
       </motion.div>
@@ -588,6 +589,7 @@ export default function App() {
       <Overdrive />
       <ThemeWipe />
       <MangaClickFx />
+      <MangaCursor />
       <MangaPaper />
       <ErrorBoundary fallback={<span hidden />}>
         <ScrollMascot />
