@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "framer-motion";
-import avatarImg from "../assets/avt.png";
+import avatarImg from "../assets/avt-card.webp";
 import { useManga } from "./fx/theme";
 import { MechaEmblem, SpeedLines } from "./manga/MangaFx";
 import { PROJECTS } from "../data/projects";

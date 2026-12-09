@@ -13,12 +13,12 @@ const STATS = [
   { to: 10, suffix: "", label: "AWARDS", color: "#facc15" },
   { to: 6, suffix: ".0", label: "IELTS", color: "#a3e635" },
 ];
-import avatarImg from "../assets/avt new.jpg";
+import avatarImg from "../assets/avt-about.webp";
 
-// "avt new.jpg" is a full-body 960×1280 shot. Crop a head-and-shoulders
-// square (400px, top-left at 300,140) centred on the face.
-const AVATAR_CROP = { width: "240%", left: "-75%", top: "-35%" };
-const AVATAR_BG = { backgroundSize: "240% auto", backgroundPosition: "53.6% 15.9%" };
+// "avt-about.webp" is the 400×400 face crop of "avt new.jpg" (x 300–700, y 140–540),
+// i.e. exactly what the round frame shows, so it fills the frame 1:1.
+const AVATAR_CROP = { width: "100%", left: 0, top: 0 };
+const AVATAR_BG = { backgroundSize: "100% auto", backgroundPosition: "0 0" };
 
 export default function AboutSection() {
   const ref = useRef(null);
