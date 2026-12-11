@@ -174,9 +174,9 @@ export default function AboutSection() {
                 hands-on experience building fullstack web and mobile products in team settings, from interactive, high-performance
                 frontends (<span className="text-cyan-400 font-mono">React, Next.js, Three.js</span>) to REST APIs and business logic
                 (<span className="text-fuchsia-400 font-mono">Node.js, NestJS, PostgreSQL, MongoDB</span>). I care about clean code, a
-                polished user experience and shipping features end to end. I am looking for an{" "}
-                <span className="text-white font-bold">internship or junior role</span> where I can contribute to real products, learn
-                from experienced engineers and grow toward a well-rounded fullstack engineer with a strong grasp of system design.
+                polished user experience and shipping features end to end. I am looking for a role where I can own features in real
+                products, work alongside strong engineers and keep growing toward a well-rounded fullstack engineer with a strong grasp of
+                system design.
               </p>
             </div>
           </div>

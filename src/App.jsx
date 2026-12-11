@@ -478,7 +478,7 @@ function Footer() {
               <span className="text-lime-400">[OK]</span> linkedin: <span className="text-white">duc-anh-ngo</span>
             </div>
             <div className="text-slate-400">
-              <span className="text-yellow-300">[STATUS]</span> open to internships &amp; freelance
+              <span className="text-yellow-300">[STATUS]</span> open to new opportunities &amp; freelance
             </div>
             <div className="text-cyan-300">
               &gt; <span className="inline-block w-2 h-3.5 bg-cyan-300 align-middle animate-pulse" />
