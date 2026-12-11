@@ -243,7 +243,7 @@ function CyberCard({ foil }) {
 // Factual profile fields only — no self-given scores.
 const PROFILE = [
   { k: "CLASS", jp: "職業", v: "Full-Stack Developer" },
-  { k: "ARMS", jp: "武器", v: "Java · React · Node · Unity" },
+  { k: "ARMS", jp: "武器", v: "React · Next · Nest · Three.js" },
   { k: "MISSIONS", jp: "任務", v: `${PROJECTS.length} projects cleared` },
   { k: "LANG", jp: "言語", v: "VI · EN (IELTS 6.5) · JP (learning)" },
 ];

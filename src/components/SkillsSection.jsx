@@ -12,10 +12,10 @@ import { BracesIcon, BrowserIcon, ServerIcon, WrenchIcon } from './projects/Filt
 
 const KIND_ICON = { web: Monitor, mobile: Smartphone, game: Gamepad2 }
 const CATEGORY_META = {
-  'LANGUAGES': { Icon: BracesIcon, color: '#facc15', label: 'LANGUAGES', hint: 'JS · Java · C#' },
-  'FRONTEND': { Icon: BrowserIcon, color: '#22d3ee', label: 'FRONTEND', hint: 'React · Tailwind' },
-  'BACKEND & DB': { Icon: ServerIcon, color: '#4ade80', label: 'BACKEND & DB', hint: 'Node · MongoDB' },
-  'TOOLS & IDEs': { Icon: WrenchIcon, color: '#f472b6', label: 'TOOLS', hint: 'Git · VS Code' },
+  'LANGUAGES': { Icon: BracesIcon, color: '#facc15', label: 'LANGUAGES', hint: 'JS · TS · Java · C#' },
+  'FRONTEND': { Icon: BrowserIcon, color: '#22d3ee', label: 'FRONTEND', hint: 'React · Next · Three' },
+  'BACKEND & DB': { Icon: ServerIcon, color: '#4ade80', label: 'BACKEND & DB', hint: 'Node · Nest · Postgres' },
+  'TOOLS & IDEs': { Icon: WrenchIcon, color: '#f472b6', label: 'TOOLS', hint: 'Git · Firebase · Vercel' },
 }
 
 /*
@@ -23,31 +23,50 @@ const CATEGORY_META = {
  * (from data/projects.js) that used it. Skills without a public project get a
  * short factual note instead.
  */
-const P = PROJECTS.map((p) => p.name)
-const [LOVE, CINEMA, GUNDAM, DATVIET, EMOTIQ, BECO, RRR, TODO, EVENT] = P
-const WEB = [CINEMA, GUNDAM, DATVIET, EMOTIQ, BECO, TODO, EVENT]
+const IKIOT = 'iKiot'
+const PORT = 'TheDarkDuck Portfolio'
+const DEARU = 'DearU'
+const GUNDAM = 'GundamShop'
+const CINEMA = 'CinemaManagement'
+const DATVIET = 'DatVietSteel WMS'
+const EMOTIQ = 'EmotiQ'
+const BECO = 'BeCompany'
+const RRR = '3Rs – Road, Rules, Racer'
+const TODO = 'ToDoList'
+const EVENT = 'EventHub'
+const WEB = PROJECTS.filter((p) => p.kind === 'web').map((p) => p.name)
 
 const SKILL_CATEGORIES = {
   'LANGUAGES': [
-    { name: 'JavaScript', color: '#f7df1e', projects: [LOVE, CINEMA, GUNDAM, DATVIET, EMOTIQ, TODO, EVENT] },
+    { name: 'JavaScript', color: '#f7df1e', projects: [PORT, GUNDAM, CINEMA, DATVIET, EMOTIQ, TODO, EVENT] },
+    { name: 'TypeScript', color: '#3178c6', projects: [IKIOT, DEARU] },
     { name: 'Java', color: '#f89820', projects: [BECO] },
     { name: 'C# (Unity)', color: '#9c30b4', projects: [RRR] },
     { name: 'C', color: '#00599c', projects: [], note: 'Programming foundations' },
   ],
   'FRONTEND': [
-    { name: 'ReactJS', color: '#61dafb', projects: [CINEMA, GUNDAM, DATVIET, EMOTIQ, TODO, EVENT] },
-    { name: 'Tailwind CSS', color: '#38bdf8', projects: [GUNDAM, EMOTIQ, BECO, TODO, EVENT] },
-    { name: 'HTML', color: '#e34f26', projects: WEB },
-    { name: 'CSS', color: '#264de4', projects: WEB },
+    { name: 'ReactJS', color: '#61dafb', projects: [IKIOT, PORT, DEARU, GUNDAM, CINEMA, DATVIET, EMOTIQ, TODO, EVENT] },
+    { name: 'Next.js', color: '#e2e8f0', projects: [IKIOT] },
+    { name: 'React Native', color: '#61dafb', projects: [DEARU] },
+    { name: 'Tailwind CSS', color: '#38bdf8', projects: [IKIOT, PORT, GUNDAM, EMOTIQ, BECO, TODO, EVENT] },
+    { name: 'Three.js', color: '#a78bfa', projects: [PORT, DEARU] },
+    { name: 'Framer Motion / GSAP', color: '#ff4ecd', projects: [PORT, DEARU, GUNDAM] },
+    { name: 'HTML / CSS', color: '#e34f26', projects: WEB },
   ],
   'BACKEND & DB': [
-    { name: 'NodeJS', color: '#68a063', projects: [CINEMA, DATVIET] },
-    { name: 'MongoDB', color: '#4db33d', projects: [LOVE, CINEMA, GUNDAM] },
+    { name: 'NodeJS (Express)', color: '#68a063', projects: [GUNDAM, CINEMA, DATVIET] },
+    { name: 'NestJS', color: '#e0234e', projects: [IKIOT] },
+    { name: 'PostgreSQL', color: '#336791', projects: [IKIOT, DATVIET] },
+    { name: 'Prisma', color: '#5a67d8', projects: [IKIOT] },
+    { name: 'MongoDB', color: '#4db33d', projects: [GUNDAM, CINEMA] },
     { name: 'Supabase', color: '#3ecf8e', projects: [DATVIET] },
     { name: 'MySQL', color: '#00758f', projects: [], note: 'Relational database toolkit' },
   ],
   'TOOLS & IDEs': [
     { name: 'Git / GitHub', color: '#f34f29', projects: PROJECTS.filter((p) => p.links.some((l) => l.href.includes('github.com'))).map((p) => p.name), noteSuffix: 'on github' },
+    { name: 'Firebase', color: '#ffca28', projects: [DEARU, GUNDAM] },
+    { name: 'Vercel', color: '#e2e8f0', projects: [PORT] },
+    { name: 'Postman', color: '#ff6c37', projects: [], note: 'API testing' },
     { name: 'VS Code', color: '#007acc', projects: [], note: 'Main code editor' },
     { name: 'Android Studio', color: '#3dda84', projects: [], note: 'Mobile tooling' },
     { name: 'Anti Gravity', color: '#22d3ee', projects: [], note: 'AI-powered IDE' },

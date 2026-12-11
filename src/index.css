@@ -340,26 +340,6 @@ h1, h2, h3, h4, .font-cyber {
   box-shadow: 0 0 10px rgba(232, 121, 249, 0.6);
 }
 
-/* Divider energy pulse */
-.divider-pulse {
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  width: 30%;
-  background: linear-gradient(90deg, transparent, #22d3ee, transparent);
-  box-shadow: 0 0 12px #22d3ee;
-  animation: divider-run 2.6s linear infinite;
-}
-.divider-pulse-rev {
-  background: linear-gradient(90deg, transparent, #e879f9, transparent);
-  box-shadow: 0 0 12px #e879f9;
-  animation-direction: reverse;
-}
-@keyframes divider-run {
-  from { left: -30%; }
-  to { left: 100%; }
-}
-
 /* Footer perspective grid */
 .footer-grid {
   background-image:
@@ -448,7 +428,7 @@ html.screen-shake body { animation: shake 0.45s steps(6); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .divider-pulse, .nav-line, .text-gradient-hot, .footer-grid, .btn-hire, .animate-spin-slow { animation: none; }
+  .nav-line, .text-gradient-hot, .footer-grid, .btn-hire, .animate-spin-slow { animation: none; }
   html.overdrive:not(.theme-light) .od-target, html.screen-shake body { animation: none; }
 }
 
@@ -571,7 +551,6 @@ html.theme-light .glitch-text::before,
 html.theme-light .glitch-text::after { display: none; }
 html.theme-light .neon-flicker { animation: none; }
 html.theme-light .outline-word,
-html.theme-light .divider-pulse,
 html.theme-light .shine::before,
 html.theme-light .tilt-glare,
 html.theme-light .footer-grid { display: none !important; }

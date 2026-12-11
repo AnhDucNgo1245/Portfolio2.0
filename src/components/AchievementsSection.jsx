@@ -7,11 +7,15 @@ import { CountUp } from './fx/misc'
 import { useManga } from './fx/theme'
 import { Starburst } from './manga/MangaFx'
 
-const ACHIEVEMENTS = [
+export const ACHIEVEMENTS = [
   { year: 2026, name: '2nd Runner-up – Microsoft AI4A Hackathon', type: 'comp' },
   { year: 2026, name: 'Top 20 – TIMELESS JOURNEY 2026: Chạm Phách', type: 'comp' },
+  { year: 2026, name: 'Project Management Principles and Practices (Coursera)', type: 'cert' },
   { year: 2025, name: 'Top 8 – Startup Olympics 2025 (NEU)', type: 'comp' },
+  { year: 2025, name: 'User Experience Research and Design (Coursera)', type: 'cert' },
+  { year: 2025, name: 'Software Development Lifecycle (Coursera)', type: 'cert' },
   { year: 2024, name: 'Top 7 – CodeFest 2024 (JSClub – FPT University)', type: 'comp' },
+  { year: 2024, name: 'Web Design for Everybody (Coursera)', type: 'cert' },
   { year: 2023, name: 'IELTS 6.5 Certificate', type: 'cert' },
   { year: 2018, name: 'Encouragement Award – AMC Australia', type: 'award' },
   { year: 2018, name: 'Encouragement Award – City-level Physics', type: 'award' },

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Github, Mail, ChevronDown, Menu, X, Sun, Moon, Terminal } from "lucide-react";
+import { Github, Linkedin, Mail, ChevronDown, Menu, X, Sun, Moon, Terminal } from "lucide-react";
 import ThreeBackground from "./components/ThreeBackground";
 import ScrollMascot from "./components/three/ScrollMascot";
 import IDCard from "./components/IDCard";
@@ -357,7 +357,7 @@ function HeroSection() {
             transition={{ delay: 0.7 }}
             className="flex flex-wrap gap-2 mb-10"
           >
-            {["Java", "ReactJS", "NodeJS", "Unity", "FPT University"].map((tag, i) => (
+            {["ReactJS", "Next.js", "NestJS", "Three.js", "FPT University"].map((tag, i) => (
               <motion.span
                 key={tag}
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -475,6 +475,9 @@ function Footer() {
               <span className="text-lime-400">[OK]</span> github: <span className="text-white">AnhDucNgo1245</span>
             </div>
             <div className="text-slate-400">
+              <span className="text-lime-400">[OK]</span> linkedin: <span className="text-white">duc-anh-ngo</span>
+            </div>
+            <div className="text-slate-400">
               <span className="text-yellow-300">[STATUS]</span> open to internships &amp; freelance
             </div>
             <div className="text-cyan-300">
@@ -497,6 +500,16 @@ function Footer() {
               className="btn-cyber flex items-center gap-2 !text-fuchsia-300 !border-fuchsia-400/40"
             >
               <Github className="w-4 h-4" /> Github
+            </a>
+          </Magnetic>
+          <Magnetic>
+            <a
+              href="https://www.linkedin.com/in/duc-anh-ngo-48345937a/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-cyber flex items-center gap-2 !text-sky-300 !border-sky-400/40"
+            >
+              <Linkedin className="w-4 h-4" /> LinkedIn
             </a>
           </Magnetic>
         </div>

@@ -3,16 +3,65 @@ import { ExternalLink, Github, Gamepad2, Globe, Briefcase, Smile, Package } from
 // Single source of truth for projects (used by Projects + Skills sections)
 export const PROJECTS = [
   {
-    period: '2025',
-    name: 'LoveAlarm',
+    period: '09 - 12 / 2026',
+    name: 'iKiot',
+    kind: 'web',
+    preview: 'table',
+    role: 'Fullstack Developer',
+    desc: 'Multi-tenant retail sales & inventory platform: orders, store pickup, returns, shipments, revenue reports and audit logs. Team of four, 140+ commits across the Next.js app and NestJS API.',
+    tech: ['Next.js', 'NestJS', 'PostgreSQL', 'TypeScript'],
+    icon: Package,
+    color: '#0ea5e9',
+    links: [
+      { label: 'Website', href: 'https://dev.ikiot.io.vn', icon: Globe },
+      { label: 'GitHub', href: 'https://github.com/I-Kiot', icon: Github },
+    ]
+  },
+  {
+    period: '03 - 12 / 2026',
+    name: 'TheDarkDuck Portfolio',
+    kind: 'web',
+    preview: 'chart',
+    role: 'Developer',
+    desc: 'This website: two complete themes (cyberpunk & manga) and a real-time 3D mascot with custom GLSL shaders, optimized from a 5.4 MB model to 159 KB and running at ~144 FPS.',
+    tech: ['ReactJS', 'Three.js', 'GLSL', 'Framer Motion'],
+    icon: Globe,
+    color: '#e879f9',
+    links: [
+      { label: 'Website', href: 'https://portfolio2-0-5m6x.vercel.app/', icon: Globe },
+      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/Portfolio2.0', icon: Github },
+    ]
+  },
+  {
+    period: '02 - 06 / 2026',
+    name: 'DearU',
     kind: 'mobile',
     preview: 'radar',
     role: 'Developer',
-    desc: 'Dating mobile app – scan for partners within a 10m radius via Bluetooth Low Energy.',
-    tech: ['React Native', 'BLE', 'MongoDB'],
-    icon: Briefcase,
+    desc: 'Bluetooth (BLE) app that keeps couples connected: couple mode, partner profiles and push notifications. Built the auth, profile and couple screens, plus the 3D landing page.',
+    tech: ['React Native', 'TypeScript', 'Three.js', 'GSAP'],
+    icon: Smile,
     color: '#f43f5e',
-    links: []
+    links: [
+      { label: 'Website', href: 'https://www.dearu.info.vn/', icon: Globe },
+      { label: 'GitHub', href: 'https://github.com/beethaaa', icon: Github },
+      { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61590784142581', icon: ExternalLink },
+    ]
+  },
+  {
+    period: '03 / 2026',
+    name: 'GundamShop',
+    kind: 'web',
+    preview: 'shop',
+    role: 'Fullstack Developer',
+    desc: 'E-commerce site for Gundam models: catalogs, search & filters, cart, checkout and order tracking. Built most of the storefront UI plus backend models and order logic.',
+    tech: ['ReactJS', 'TailwindCSS', 'NodeJS', 'MongoDB'],
+    icon: Briefcase,
+    color: '#f97316',
+    links: [
+      { label: 'Website', href: 'https://ocan.ducanh.haiduong.name.vn/', icon: Globe },
+      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/GundamShop', icon: Github },
+    ]
   },
   {
     period: '2025',
@@ -28,27 +77,12 @@ export const PROJECTS = [
   },
   {
     period: '2025',
-    name: 'GundamShop',
-    kind: 'web',
-    preview: 'shop',
-    role: 'Fullstack Developer',
-    desc: 'E-commerce web app specializing in selling Gundam models, supporting cart and ordering features.',
-    tech: ['ReactJS', 'TailwindCSS', 'Redux', 'MongoDB'],
-    icon: Briefcase,
-    color: '#f97316',
-    links: [
-      { label: 'Website', href: 'https://ocan.ducanh.haiduong.name.vn/', icon: Globe },
-      { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/GundamShop', icon: Github },
-    ]
-  },
-  {
-    period: '2025',
     name: 'DatVietSteel WMS',
     kind: 'web',
     preview: 'table',
     role: 'Fullstack Developer',
     desc: 'Professional warehouse management system designed for industrial steel inventory and logistics.',
-    tech: ['ReactJS', 'NodeJS', 'Postgres', 'Supabase'],
+    tech: ['ReactJS', 'NodeJS', 'PostgreSQL', 'Supabase'],
     icon: Package,
     color: '#94a3b8',
     links: [

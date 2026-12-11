@@ -6,12 +6,14 @@ import TiltCard from "./fx/TiltCard";
 import ScrambleText from "./fx/ScrambleText";
 import { CountUp } from "./fx/misc";
 import Hobbies from "./Hobbies";
+import { PROJECTS } from "../data/projects";
+import { ACHIEVEMENTS } from "./AchievementsSection";
 
-const ORBIT = ["JAVA", "REACT", "NODE", "UNITY", "C#", "SQL"];
+const ORBIT = ["REACT", "NEXT.JS", "NESTJS", "THREE.JS", "NODE", "TS"];
 const STATS = [
   { to: 2, suffix: "+", label: "YEARS_CODING", color: "#22d3ee" },
-  { to: 9, suffix: "", label: "MISSIONS", color: "#e879f9" },
-  { to: 12, suffix: "", label: "AWARDS", color: "#facc15" },
+  { to: PROJECTS.length, suffix: "", label: "MISSIONS", color: "#e879f9" },
+  { to: ACHIEVEMENTS.filter((a) => a.type !== "cert").length, suffix: "", label: "AWARDS", color: "#facc15" },
   { to: 6, suffix: ".5", label: "IELTS", color: "#a3e635" },
 ];
 import avatarImg from "../assets/avt-about.webp";
@@ -168,12 +170,36 @@ export default function AboutSection() {
               <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500/40" />
 
               <p className="text-slate-300 leading-relaxed font-sans text-sm sm:text-base relative z-10">
-                Sophomore Software Engineer at <span className="text-white font-bold tracking-wide">FPT University</span>. 
-                I specialize in high-performance Fullstack Web and immersive Game development. 
-                Equipped with <span className="text-cyan-400 font-mono">IELTS 6.5</span> proficiency and currently 
-                decoding <span className="text-emerald-400 font-mono">Japanese Protocol</span>.
+                Final-year Software Engineering student at <span className="text-white font-bold tracking-wide">FPT University</span>.
+                I build fullstack web and mobile products, from interactive, high-performance frontends with{" "}
+                <span className="text-cyan-400 font-mono">React, Next.js &amp; Three.js</span> to REST APIs with{" "}
+                <span className="text-fuchsia-400 font-mono">Node.js &amp; NestJS</span>. <span className="text-cyan-400 font-mono">IELTS 6.5</span>,
+                currently decoding <span className="text-emerald-400 font-mono">Japanese Protocol</span>.
+              </p>
+              <div className="font-mono text-[10px] text-fuchsia-400/80 tracking-widest mt-4 mb-1.5 relative z-10">
+                <ScrambleText text="> cat ./objective.txt" />
+              </div>
+              <p className="text-slate-300 leading-relaxed font-sans text-sm relative z-10">
+                Looking for an <span className="text-white font-bold">internship or junior role</span> where I can ship real features end to end,
+                learn from experienced engineers and grow into a well-rounded fullstack engineer with a strong grasp of system design.
               </p>
             </div>
+          </div>
+
+          {/* Work log */}
+          <div className="manga-panel manga-sm relative bg-[#0a1526]/80 border border-fuchsia-500/25 p-3 pl-4">
+            <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-fuchsia-400/70" />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="text-[9px] font-mono tracking-[0.3em] text-fuchsia-400">WORK_LOG</span>
+              <span className="text-[10px] font-mono text-slate-500">04 – 08 / 2025</span>
+            </div>
+            <div className="text-sm font-bold text-white mt-1">
+              Frontend Developer <span className="text-slate-500 font-normal">@</span>{" "}
+              <span className="text-cyan-300">Vietnam Academy of Science and Technology</span>
+            </div>
+            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+              Research-oriented role: evaluated modern frontend technologies and turned the findings into self-directed React projects.
+            </p>
           </div>
 
           {/* Count-up stats */}
@@ -193,9 +219,9 @@ export default function AboutSection() {
             {[
               { icon: Calendar, text: "12/04/2005", label: "D.O.B" },
               { icon: Phone, text: "0968 315 859", label: "COMMS" },
-              { icon: Mail, text: "ng.ducanh1245@...", label: "NET_LINK" },
+              { icon: Mail, text: "ngoducanhzza@gmail.com", label: "NET_LINK" },
               { icon: MapPin, text: "Hanoi", label: "GEO_LOC" },
-              { icon: GraduationCap, text: "FPT Univ", label: "FACILITY" },
+              { icon: GraduationCap, text: "FPT Univ · 2023–2027", label: "FACILITY" },
             ].map(({ icon: Icon, text, label }) => (
               <TiltCard
                 key={label}
