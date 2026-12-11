@@ -159,7 +159,7 @@ export default function AboutSection() {
               Identity: <span className="text-gradient-hot">Duc Anh</span>
             </h3>
             <div className="font-mono text-[10px] text-fuchsia-400/80 tracking-widest mb-2">
-              <ScrambleText text="> cat ./identity.txt" />
+              <ScrambleText text="> cat ./objective.txt" />
             </div>
 
             <div className="manga-bubble-box relative bg-slate-900/40 border border-cyan-500/10 p-6 backdrop-blur-sm shadow-[inset_0_0_30px_rgba(0,0,0,0.4)]">
@@ -170,18 +170,13 @@ export default function AboutSection() {
               <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500/40" />
 
               <p className="text-slate-300 leading-relaxed font-sans text-sm sm:text-base relative z-10">
-                Final-year Software Engineering student at <span className="text-white font-bold tracking-wide">FPT University</span>.
-                I build fullstack web and mobile products, from interactive, high-performance frontends with{" "}
-                <span className="text-cyan-400 font-mono">React, Next.js &amp; Three.js</span> to REST APIs with{" "}
-                <span className="text-fuchsia-400 font-mono">Node.js &amp; NestJS</span>. <span className="text-cyan-400 font-mono">IELTS 6.5</span>,
-                currently decoding <span className="text-emerald-400 font-mono">Japanese Protocol</span>.
-              </p>
-              <div className="font-mono text-[10px] text-fuchsia-400/80 tracking-widest mt-4 mb-1.5 relative z-10">
-                <ScrambleText text="> cat ./objective.txt" />
-              </div>
-              <p className="text-slate-300 leading-relaxed font-sans text-sm relative z-10">
-                Looking for an <span className="text-white font-bold">internship or junior role</span> where I can ship real features end to end,
-                learn from experienced engineers and grow into a well-rounded fullstack engineer with a strong grasp of system design.
+                Final-year Software Engineering student at <span className="text-white font-bold tracking-wide">FPT University</span> with
+                hands-on experience building fullstack web and mobile products in team settings, from interactive, high-performance
+                frontends (<span className="text-cyan-400 font-mono">React, Next.js, Three.js</span>) to REST APIs and business logic
+                (<span className="text-fuchsia-400 font-mono">Node.js, NestJS, PostgreSQL, MongoDB</span>). I care about clean code, a
+                polished user experience and shipping features end to end. I am looking for an{" "}
+                <span className="text-white font-bold">internship or junior role</span> where I can contribute to real products, learn
+                from experienced engineers and grow toward a well-rounded fullstack engineer with a strong grasp of system design.
               </p>
             </div>
           </div>
