@@ -244,6 +244,9 @@ function Navbar() {
                 </motion.a>
               ))}
               <ThemeToggle withLabel className="mt-6 self-start" onDone={() => setMobileOpen(false)} />
+              <a href="mailto:ngoducanhzza@gmail.com" onClick={() => setMobileOpen(false)} className="btn-hire self-start">
+                HIRE_ME
+              </a>
             </div>
           </motion.div>
         )}
@@ -469,7 +472,10 @@ function Footer() {
           <div className="p-4 font-mono text-xs space-y-1.5">
             <div className="text-cyan-300">&gt; ./contact --init</div>
             <div className="text-slate-400">
-              <span className="text-lime-400">[OK]</span> mail: <span className="text-white">ngoducanhzza@gmail.com</span>
+              <span className="text-lime-400">[OK]</span> mail:{" "}
+              <a href="mailto:ngoducanhzza@gmail.com" className="text-white underline decoration-dotted underline-offset-2 hover:text-cyan-300">
+                ngoducanhzza@gmail.com
+              </a>
             </div>
             <div className="text-slate-400">
               <span className="text-lime-400">[OK]</span> github: <span className="text-white">AnhDucNgo1245</span>

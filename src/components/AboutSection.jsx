@@ -213,16 +213,17 @@ export default function AboutSection() {
           <div className="grid sm:grid-cols-2 gap-3">
             {[
               { icon: Calendar, text: "12/04/2005", label: "D.O.B" },
-              { icon: Phone, text: "0968 315 859", label: "COMMS" },
-              { icon: Mail, text: "ngoducanhzza@gmail.com", label: "NET_LINK" },
+              { icon: Phone, text: "0968 315 859", label: "COMMS", href: "tel:+84968315859" },
+              { icon: Mail, text: "ngoducanhzza@gmail.com", label: "NET_LINK", href: "mailto:ngoducanhzza@gmail.com" },
               { icon: MapPin, text: "Hanoi", label: "GEO_LOC" },
               { icon: GraduationCap, text: "FPT Univ · 2023–2027", label: "FACILITY" },
-            ].map(({ icon: Icon, text, label }) => (
+            ].map(({ icon: Icon, text, label, href }) => (
               <TiltCard
                 key={label}
                 max={8}
                 className="manga-panel manga-sm shine group flex items-center gap-3 bg-[#0a1526] border border-white/5 hover:border-cyan-400/40 p-2 px-3 overflow-hidden shadow-inner transition-colors"
               >
+                {href && <a href={href} aria-label={`${label}: ${text}`} className="absolute inset-0 z-10" />}
                 <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-cyan-500/30 group-hover:bg-cyan-400 transition-colors shadow-[0_0_5px_rgba(34,211,238,0.5)]" />
                 <div className="bg-slate-800/80 p-1.5 rounded border border-white/5">
                   <Icon className="w-3.5 h-3.5 text-cyan-400 drop-shadow-[0_0_3px_rgba(34,211,238,0.8)]" />
@@ -231,7 +232,7 @@ export default function AboutSection() {
                   <span className="text-[8px] text-slate-500 group-hover:text-fuchsia-400 font-mono tracking-[0.2em] transition-colors">
                     {label}
                   </span>
-                  <ScrambleText text={text} trigger="hover" duration={400} className="text-xs text-slate-300 font-mono truncate" />
+                  <ScrambleText text={text} trigger="hover" duration={400} className={`text-xs font-mono truncate ${href ? "text-cyan-300 group-hover:underline" : "text-slate-300"}`} />
                 </div>
               </TiltCard>
             ))}
