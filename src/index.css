@@ -889,3 +889,42 @@ html.impact-shake .od-target, html.theme-light.impact-shake .od-target, html.imp
   html.theme-light.manga-cursor * { cursor: none !important; }
 }
 html.theme-light .manga-cursor-tag { box-shadow: 2px 2px 0 #111 !important; }
+
+/* Section divider: light pulse running along the signal trace */
+.signal-pulse {
+  stroke-dasharray: 0.035 0.965;
+  animation: signal-run 3.4s linear infinite;
+  filter: drop-shadow(0 0 4px #e879f9) drop-shadow(0 0 8px #22d3ee);
+}
+@keyframes signal-run {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-pulse { animation: none; opacity: 0; }
+}
+
+/* Hobby cards (About → Sub_Routines) */
+.hobby-inner {
+  background: rgba(10, 21, 38, 0.8);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: border-color 0.3s, background 0.3s;
+}
+.hobby-card:hover .hobby-inner { border-color: var(--c); background: rgba(10, 21, 38, 0.95); }
+.hobby-card:hover { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 45%, transparent)); }
+.hobby-name { color: #e2e8f0; }
+.hobby-jp { color: var(--c); opacity: 0.8; }
+.hobby-tag { color: #64748b; }
+html.theme-light .hobby-card:hover { filter: none; }
+html.theme-light .hobby-inner {
+  background: #fff;
+  border: 2.5px solid #111;
+  clip-path: none;
+  box-shadow: 4px 4px 0 #111 !important;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+html.theme-light .hobby-card:hover .hobby-inner { background: var(--tone); border-color: #111; box-shadow: 6px 6px 0 #e60012 !important; }
+html.theme-light .hobby-name { color: #111; font-family: "Bangers", sans-serif; font-weight: 400; font-size: 14px; letter-spacing: 0.06em; }
+html.theme-light .hobby-jp { color: #e60012; opacity: 1; }
+html.theme-light .hobby-tag { color: #555; }

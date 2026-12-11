@@ -5,6 +5,7 @@ import SectionWrapper from "./SectionWrapper";
 import TiltCard from "./fx/TiltCard";
 import ScrambleText from "./fx/ScrambleText";
 import { CountUp } from "./fx/misc";
+import Hobbies from "./Hobbies";
 
 const ORBIT = ["JAVA", "REACT", "NODE", "UNITY", "C#", "SQL"];
 const STATS = [
@@ -215,36 +216,7 @@ export default function AboutSection() {
             ))}
           </div>
 
-          {/* Hobbies Core Subroutines */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-4 h-[1px] bg-emerald-500/60" />
-              <div className="text-[10px] text-emerald-400 font-mono tracking-[0.3em] uppercase">
-                Sub_Routines
-              </div>
-              <div className="flex-1 h-[1px] bg-gradient-to-r from-emerald-500/40 to-transparent" />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {[
-                "🏓 Table Tennis",
-                "🏀 Basketball",
-                "🎵 Listening to Music",
-                "🎮 Gaming",
-              ].map((h) => (
-                <motion.span
-                  key={h}
-                  whileHover={{ y: -3, scale: 1.05 }}
-                  className="manga-chip text-[10px] px-5 py-2 bg-emerald-950/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-400 transition-all cursor-crosshair shadow-[inset_0_0_12px_rgba(16,185,129,0.1)] font-mono font-bold tracking-widest uppercase flex items-center gap-2"
-                  style={{
-                    clipPath:
-                      "polygon(10px 0, 100% 0, 100% 65%, calc(100% - 10px) 100%, 0 100%, 0 35%)",
-                  }}
-                >
-                  {h}
-                </motion.span>
-              ))}
-            </div>
-          </div>
+          <Hobbies />
         </motion.div>
       </div>
     </SectionWrapper>

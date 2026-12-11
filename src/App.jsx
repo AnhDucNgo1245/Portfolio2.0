@@ -10,6 +10,7 @@ import SkillsSection from "./components/SkillsSection";
 import ProjectsSection from "./components/ProjectsSection";
 import AchievementsSection from "./components/AchievementsSection";
 import ErrorBoundary from "./components/ErrorBoundary";
+import SectionDivider from "./components/SectionDivider";
 import CyberKatana from "./components/CyberKatana";
 import BusyWorkspace from "./components/workspace/BusyWorkspace";
 import CyberCursor from "./components/CyberCursor";
@@ -182,11 +183,6 @@ function Navbar() {
       <div className="w-full px-5 md:px-8 py-3.5 grid grid-cols-2 md:grid-cols-[1fr_auto_1fr] items-center gap-4">
         {/* Logo */}
         <a href="#home" className="flex items-center gap-3 justify-self-start group">
-          <span className="relative w-9 h-9 flex items-center justify-center shrink-0">
-            <span className="absolute inset-0 border-2 border-cyan-400/70 rotate-45 group-hover:rotate-[135deg] transition-transform duration-700 shadow-[0_0_12px_rgba(34,211,238,0.5)]" />
-            <span className="absolute inset-1.5 border border-fuchsia-400/70 rotate-45 animate-spin-slow" />
-            <span className="relative font-cyber font-black text-[11px] text-white">DA</span>
-          </span>
           <span className="flex flex-col leading-none">
             <span className="font-cyber text-cyan-300 text-base md:text-lg tracking-wider font-bold glitch-auto whitespace-nowrap" data-text="DA's Portfolio">
               DA's Portfolio
@@ -424,25 +420,6 @@ function HeroSection() {
   );
 }
 
-function CyberDivider({ icon = "❖", code = "0x00" }) {
-  return (
-    <div className="relative flex items-center gap-6 px-6 max-w-6xl mx-auto py-6">
-      <div className="flex-1 h-px bg-cyan-500/20 relative overflow-hidden">
-        <span className="divider-pulse" />
-      </div>
-      <div className="relative w-10 h-10 flex items-center justify-center">
-        <span className="absolute inset-0 border border-cyan-400/50 rotate-45 animate-spin-slow" />
-        <span className="absolute inset-2 border border-fuchsia-400/60 rotate-45" />
-        <span className="font-mono text-base text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.9)]">{icon}</span>
-        <span className="absolute -bottom-5 text-[8px] font-mono tracking-[0.3em] text-slate-600">{code}</span>
-      </div>
-      <div className="flex-1 h-px bg-fuchsia-500/20 relative overflow-hidden">
-        <span className="divider-pulse divider-pulse-rev" />
-      </div>
-    </div>
-  );
-}
-
 const FOOTER_TICKER = "END_OF_TRANSMISSION /// THANKS FOR VISITING /// STAY CYBER /// ";
 
 function Footer() {
@@ -599,19 +576,19 @@ export default function App() {
 
       <div className="relative z-10 od-target">
         <HeroSection />
-        <CyberDivider icon="✦" code="0xA1" />
+        <SectionDivider n="01" label="ABOUT" jp="自己紹介" />
         <ErrorBoundary>
           <AboutSection />
         </ErrorBoundary>
-        <CyberDivider icon="❖" code="0xB2" />
+        <SectionDivider n="02" label="SKILLS" jp="必殺技" />
         <ErrorBoundary>
           <SkillsSection />
         </ErrorBoundary>
-        <CyberDivider icon="⚡" code="0xC3" />
+        <SectionDivider n="03" label="PROJECTS" jp="作戦記録" />
         <ErrorBoundary>
           <ProjectsSection />
         </ErrorBoundary>
-        <CyberDivider icon="✧" code="0xD4" />
+        <SectionDivider n="04" label="ARCHIVES" jp="栄光の記録" />
         <ErrorBoundary>
           <AchievementsSection />
         </ErrorBoundary>
