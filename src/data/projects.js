@@ -28,7 +28,7 @@ export const PROJECTS = [
     icon: Globe,
     color: '#e879f9',
     links: [
-      { label: 'Website', href: 'https://portfolio2-0-5m6x.vercel.app/', icon: Globe },
+      { label: 'Website', href: 'https://thedarkduck.id.vn/', icon: Globe },
       { label: 'GitHub', href: 'https://github.com/AnhDucNgo1245/Portfolio2.0', icon: Github },
     ]
   },
